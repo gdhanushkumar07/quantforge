@@ -38,7 +38,7 @@ def test_greeting_and_selection(planner, monkeypatch):
 
     calls = []
 
-    def answer(provider, credentials, prompt):
+    def answer(provider, credentials, prompt, **kwargs):
         assert "winter" not in prompt.lower() and "private attachment" not in prompt
         calls.append(prompt)
         if len(calls) == 1:
@@ -203,7 +203,7 @@ def test_dom_chat_contract(planner, monkeypatch):
         body = kwargs["json"]
         schema = body["generationConfig"]["responseJsonSchema"]
         assert schema["additionalProperties"] is False
-        assert schema["required"] == ["reply"]
+        assert schema["required"] == ["action", "reply"]
         assert schema["properties"]["tests"]["items"]["required"] == ["question", "expected"]
         assert question in body["contents"][0]["parts"][0]["text"]
         reply = dict(reply="Do you mean HTML elements?", query=None)
@@ -215,3 +215,43 @@ def test_dom_chat_contract(planner, monkeypatch):
     data = send({"message": question}).json()
     assert data["reply"] == "Do you mean HTML elements?" and not data["notice"]
     assert not data["ranking"] and "spec" not in data
+
+
+@pytest.mark.parametrize("mode", ["prepare", "proceed", "choose"])
+def test_recover_chat_to_pending_plan(planner, monkeypatch, mode):
+    from pipeline import CAT
+
+    calls = []
+
+    def remote(provider, creds, prompt, **kwargs):
+        calls.append(prompt)
+        if len(calls) == 1:
+            return dict(reply="Which document elements?")
+        assert "DOM text" in prompt
+        if mode == "prepare":
+            assert "tests" in kwargs["planning"]["required"]
+        return dict(
+            action="search" if mode == "choose" else "prepare",
+            task="general",
+            reply="Check the link text.",
+            query="instruct",
+            instructions="Extract visible text.",
+            tests=[dict(question="Read <a>Start</a>", expected="Start")],
+        )
+
+    monkeypatch.setattr(providers, "generate", remote)
+    monkeypatch.setattr(providers, "discovery", lambda q: [dict(model=SMALL, params=135000000)])
+    monkeypatch.setattr(providers, "resolve", lambda name: CAT[name])
+    first = send(dict(message="DOM text for my agent")).json()
+    assert client.get("/api/v1/me").json()["last_chat"]["id"] == first["id"]
+    assert client.get("/api/v1/me", headers={"X-Demo-User": "guest"}).json()["last_chat"] is None
+    req = dict(message="proceed", previous=first["id"], prepare=mode == "prepare")
+    p = send(req, "next").json()
+    if mode == "choose":
+        assert p["show_results"]
+        assert send(dict(message="other", choice=2, previous=p["id"]), "bad").status_code == 422
+        p = send(dict(message=SMALL, choice=1, previous=p["id"]), "choose").json()
+    assert p["status"] == "PENDING" and p["spec"]["model"] == SMALL
+    assert p["spec"]["cases"][0]["expected"] == "Start"
+    state.validate(p)
+    assert len(calls) == 2 and client.get("/api/v1/jobs").json() == []

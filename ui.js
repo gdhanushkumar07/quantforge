@@ -210,27 +210,51 @@ function showPlan(p){
  history.replaceState(null,'','#build/'+p.id)
  const box=line(p.spec.model+' / '+p.spec.presets.join(' + ')+' / '+(p.spec.host?'Host after passing':'Download only'))
  for(const c of p.spec.cases)node(box,'p',c.question+' -> '+c.expected)
- node(box,'p',p.reply)
- action(box,'Review plan',()=>workspace(true))
+ node(box,'strong','Plan ready for review. No job has started.')
+ action(box,'Review and approve',()=>{workspace(true);$('work').scrollTop=$('work').scrollHeight},'primary')
+ end()
  workspace(!small());$('work').scrollTop=0;side();recent().catch(fail)
 }
-async function propose(message){
+async function requestPlan(p,choice){
+ if(busy)return
+ if(previous!==p.id)throw Error('Use the most recent recommendation or ask again in chat.')
+ busy=true
+ try{
+ const text=choice?p.ranking[choice-1].model:'Prepare a plan using the requirements in this chat.'
+ line(text,true)
+ await propose(text,choice?{choice}:{prepare:true})
+ }finally{busy=false}
+}
+function prepareButton(box,p){
+ action(box,'Prepare plan',()=>requestPlan(p),'primary')
+ node(box,'small','Checks the model and prepares a proposal. Approval starts the build.')
+}
+async function propose(message,options={}){
+
  const current=++generation
- const waiting=line('Waiting for Gemini...')
+ const waiting=line(options.choice?'Checking the Hugging Face revision...':options.prepare?'Preparing checks and verifying the model...':'Waiting for Gemini...')
  let p
- try{p=await api('agent/chat',{message,previous,knowledge:draft.knowledge})}
+ try{p=await api('agent/chat',{message,previous,knowledge:draft.knowledge,...options})}
  finally{waiting.parentElement.remove()}
  if(current!==generation)return
  if(p.remaining!=null)txt('quota',p.remaining+' requests left today')
  if(p.spec)return showPlan(p)
  previous=p.id
  if(!p.plan_id){plan=job=null;clearTimeout(timer);version++;history.replaceState(null,'','#build');side()}
- const box=line(p.reply)
+ const box=line(p.notice?'':p.reply)
  if(p.notice)node(box,'small',p.notice)
  if(p.action==='budget'){await usage();node(box,'small',$('cost').textContent)}
  if(p.action==='models')action(box,'My models',()=>navigate('models'))
  if(['workspace','download','host'].includes(p.action))workspace(true)
- if(!p.show_results)return
+ if(!p.show_results){
+ if(plan?.status==='PENDING')action(box,'Review and approve',()=>workspace(true),'primary')
+ else if(!p.plan_id&&(p.notice||p.dialog?.length>=4)){
+ if(p.ranking?.length)action(box,'Review first match',()=>requestPlan(p,1),'primary')
+ else prepareButton(box,p)
+ }
+ end()
+ return
+ }
  const b=p.brief
  node(box,'small',b.presets.join(' + ')+' / '+(b.host?'Host after checks':'Download only')+'. Tell me if you want to change this.')
  for(const c of b.tests)node(box,'p',c.question+' -> '+c.expected)
@@ -240,11 +264,7 @@ async function propose(message){
  node(card,'small',m.reason+' / '+Math.round(m.params/1e6)+'M parameters / '+(m.downloads||0).toLocaleString()+' downloads')
  if(m.estimated_bytes)node(card,'small','Estimated compressed size '+mb(m.estimated_bytes))
  const link=node(card,'a','Hugging Face');link.href='https://huggingface.co/'+m.model;link.target='_blank';link.rel='noopener'
- action(card,'Choose model',async()=>{
- if(busy)return
- busy=true
- try{await command(m.model)}finally{busy=false}
- })
+ action(card,'Choose model',()=>requestPlan(p,i+1))
  })
  end()
 }
@@ -324,11 +344,27 @@ async function usage(){
  const me=await api('me')
  txt('who',me.mode==='AWS'?'AWS workspace':'Local workspace')
  txt('cost',me.killed?'Emergency stop':me.mode==='AWS'?'$'+(me.remaining_micro/1e6).toFixed(2)+' app allowance':'$0 AWS spend · CPU')
+ return me
 }
 async function init(){
  config=await api('health');txt('mode',config.mode)
  if(config.mode==='AWS'&&!token){$('login').hidden=false;$('credentials').close();line('Sign in to your invited AWS workspace.');action($('messages'),'Sign in',()=>$('login').click());return}
- await usage();await router();await recent()
+ const me=await usage();await router();await recent()
+ const p=me.last_chat
+ if(page==='build'&&!plan&&p&&p.dialog.length>=4&&(!me.latest||me.latest.spec.expires-900<p.expires-1800)){
+ const restore=async()=>{
+ history.replaceState(null,'','#build');await router()
+ previous=p.id
+ for(const row of p.dialog)line(row.user??row.assistant,!!row.user)
+ const box=line('Conversation restored. No build started in this chat.')
+ if(p.ranking?.length)action(box,'Review first match',()=>requestPlan(p,1),'primary')
+ else prepareButton(box,p)
+ end()
+ }
+ const resume=action($('recent'),'Resume last chat',restore,'outline')
+ $('recent').prepend(resume)
+ await restore()
+ }
 }
 bind('login',async()=>{
  if(token){

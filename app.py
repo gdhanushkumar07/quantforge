@@ -194,6 +194,11 @@ def me(u=U):
             killed=s.get("kill", False),
             cap_usd=os.getenv("PROJECT_CAP_USD", "0") if CLOUD else "0",
             latest=next(iter(rows(s, u, "plan")), None),
+            last_chat=max(
+                (x for x in rows(s, u, "conversation") if x["expires"] > now() and not x.get("plan_id")),
+                key=lambda x: x["expires"],
+                default=None,
+            ),
             tokens_reserved=s.get("tokens" + u + str(now() // 86400), 0),
         )
 
@@ -250,7 +255,19 @@ def chat(f: providers.Turn, request: Request, u=U):
         prior = owned(s, f.previous, u, ["conversation", "plan"]) if f.previous else {}
         if prior.get("kind") == "conversation":
             require(prior["expires"] > now(), "Conversation expired. Start a new chat.", 409)
-        dialog = prior.get("dialog", [])[-6:]
+        dialog = prior.get("dialog", [])[-8:]
+        if f.choice is not None:
+            require(
+                not f.prepare and f.choice <= len(prior.get("ranking", [])),
+                "Choose a listed model.",
+                422,
+            )
+        if f.prepare:
+            require(
+                prior.get("kind") == "conversation" and not prior.get("plan_id"),
+                "Start with a task in chat.",
+                422,
+            )
         context = {
             "candidates": [
                 dict(number=n, model=item["model"]) for n, item in enumerate(prior.get("ranking", []), 1)
@@ -277,12 +294,25 @@ def chat(f: providers.Turn, request: Request, u=U):
                 k: dict(before=v["baseline"].get("score"), after=v.get("score"))
                 for k, v in job.get("results", {}).items()
             }
+    if f.choice is not None:
+        decision = providers.Brief(selection=f.choice, reply=prior["brief"]["reply"])
+        spec = providers.select(f, prior, decision)
+        model = spec["model"]
+        return save_plan(
+            request, u, body, spec, dialog=dialog + [dict(user=model), dict(assistant=decision.reply)]
+        )
     creds = providers.configured().get("gemini")
     require(creds, "Gemini is unavailable. No model selected.", 503)
     remaining = providers.reserve("gemini", u, sha([u, request.headers["Idempotency-Key"]]))
     dialog = dialog + [dict(user=text)]
     brief = providers.advise(
-        dict(dialog=dialog, reference_attached=bool(f.knowledge), earlier=prior.get("brief"), **context),
+        dict(
+            prepare_requested=f.prepare,
+            dialog=dialog,
+            reference_attached=bool(f.knowledge),
+            earlier=prior.get("brief"),
+            **context,
+        ),
         creds,
     )
     if brief.selection is not None:
@@ -294,7 +324,7 @@ def chat(f: providers.Turn, request: Request, u=U):
     notice = (
         "The proposed action could not be verified. No changes were made." if brief._discarded else ""
     )
-    if brief.query and brief.tests and brief.instructions.strip():
+    if brief.query.strip() and brief.tests and brief.instructions.strip():
         query = brief.query.strip()
         if re.fullmatch(providers.REPO, query) and not any(
             query.casefold() in msg.get("user", "").casefold() for msg in dialog
@@ -317,8 +347,15 @@ def chat(f: providers.Turn, request: Request, u=U):
                 notice = "No results within the disk limit."
         if not ranking and not notice:
             notice = "No compatible Hugging Face results for this search."
-    elif brief.query:
+    elif brief.query or brief.action in ("prepare", "search") or f.prepare:
         notice = "No build proposed. A verifiable question and expected answer are required."
+    if ranking and (f.prepare or brief.action == "prepare"):
+        draft = dict(ranking=ranking, brief=brief.model_dump(), dialog=dialog)
+        decision = providers.Brief(selection=1, reply=brief.reply)
+        spec = providers.select(f, draft, decision)
+        return save_plan(
+            request, u, body, spec, dialog=dialog + [dict(assistant=brief.reply)], remaining=remaining
+        )
     with transaction() as s:
         gate(s)
         key = intent(request, u, body, s)

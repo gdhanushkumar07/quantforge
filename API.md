@@ -38,9 +38,15 @@ Send a fresh Idempotency-Key with each new POST /agent/chat. Every typed builder
 
     {"message":"Answer questions about my shop. We open at 10 am on weekdays. Download only."}
 
-Use the returned id as previous in the next message. If show_results is false, answer the follow-up question. Otherwise review brief.tests and select a model.
+Use the returned id as previous in the next message. A response with spec and status PENDING is ready for review. When show_results is true, review brief.tests and select a model by number.
 
     {"previous":"<conversation id>","message":"1"}
+
+The Choose model button sends choice with the one-based position in the stored ranking. This verifies the clicked repository directly. If you want Gemini to choose, use Prepare plan on an unfinished conversation.
+
+    {"previous":"<conversation id>","message":"Prepare a plan using the requirements in this chat.","prepare":true}
+
+GET /me includes last_chat for resuming an unexpired conversation. A chat reply alone never indicates a running build. Check the plan status and job ID.
 
 The server checks the selected repository and pins its manifest before returning a pending plan. Approve it using the hash and license step above. No weights are fetched during ranking or selection.
 
