@@ -57,8 +57,9 @@ def test_provider_cannot_approve(monkeypatch):
 
     monkeypatch.setattr(httpx, "post", bad)
     f = Form(message="compact", provider="gemini", consent=True)
-    with pytest.raises(HTTPException):
-        advise({}, configured()["gemini"])
+    result = advise({}, configured()["gemini"])
+    assert result._discarded and result.action == "none" and result.selection is None
+    assert "approve" not in result.model_dump()
     assert f.presets == ["Q4_K_M"]
     assert len(count) == 1
 

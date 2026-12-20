@@ -291,7 +291,9 @@ def chat(f: providers.Turn, request: Request, u=U):
             request, u, body, spec, dialog=dialog + [dict(assistant=brief.reply)], remaining=remaining
         )
     ranking = []
-    notice = ""
+    notice = (
+        "The proposed action could not be verified. No changes were made." if brief._discarded else ""
+    )
     if brief.query and brief.tests and brief.instructions.strip():
         query = brief.query.strip()
         if re.fullmatch(providers.REPO, query) and not any(

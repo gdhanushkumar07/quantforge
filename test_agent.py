@@ -98,7 +98,9 @@ def test_no_implicit_permission_or_hallucinated_models(planner, monkeypatch):
     assert send(planner).status_code == 422
     planner.update(consent=True)
     monkeypatch.setattr(providers, "generate", lambda *a: {"reply": "ok", "choices": ["unknown/repo"]})
-    assert send(planner).status_code == 502
+    response = send(planner).json()
+    assert response["reply"] == "ok" and response["notice"]
+    assert not response["ranking"] and "spec" not in response
     assert client.get("/api/v1/jobs").json() == []
 
 
@@ -170,3 +172,46 @@ def test_builder_always_uses_gemini(planner, monkeypatch, message):
     assert result.json()["reply"] == "Response from the configured provider"
     assert calls == ["gemini"]
     assert client.get("/api/v1/jobs").json() == []
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"task": "html", "action": "search"},
+        {"tests": [{"question": "q", "expected": "x" * 81}]},
+        {"selection": 1},
+        {"instructions": "a" * 801},
+        {"presets": ["Q4_K_M", "Q4_K_M"]},
+        {"query": "sample", "host": "yes"},
+    ],
+)
+def test_invalid_optional_data_keeps_gemini_reply_only(planner, monkeypatch, fields):
+    monkeypatch.setattr(providers, "generate", lambda *args: dict(reply="Which HTML nodes?", **fields))
+    monkeypatch.setattr(providers, "discovery", lambda _: pytest.fail("Unexpected search"))
+    data = send(planner).json()
+    assert data["reply"] == "Which HTML nodes?" and data["notice"]
+    assert not data["show_results"] and not data["ranking"] and data["action"] == "none"
+    assert client.get("/api/v1/plans").json() == []
+
+
+def test_dom_chat_contract(planner, monkeypatch):
+    import json
+
+    question = "I want you to chode a model to quantize for dom text understanding"
+
+    def remote(url, **kwargs):
+        body = kwargs["json"]
+        schema = body["generationConfig"]["responseJsonSchema"]
+        assert schema["additionalProperties"] is False
+        assert schema["required"] == ["reply"]
+        assert schema["properties"]["tests"]["items"]["required"] == ["question", "expected"]
+        assert question in body["contents"][0]["parts"][0]["text"]
+        reply = dict(reply="Do you mean HTML elements?", query=None)
+        return httpx.Response(
+            200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(reply)}]}}]}
+        )
+
+    monkeypatch.setattr(httpx, "post", remote)
+    data = send({"message": question}).json()
+    assert data["reply"] == "Do you mean HTML elements?" and not data["notice"]
+    assert not data["ranking"] and "spec" not in data

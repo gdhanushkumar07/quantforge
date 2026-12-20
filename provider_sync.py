@@ -45,7 +45,10 @@ def sync(upload):
         if Path(f"data/{provider}.dpapi").exists():
             keys[provider] = credential(provider)
             sample = generate(
-                provider, keys[provider], 'Reply only with the JSON object {"ready":true}.'
+                provider,
+                keys[provider],
+                'Reply only with the JSON object {"ready":true}.',
+                planning=False,
             )
             check(sample.get("ready") is True, "Invalid test response")
             print(provider, MODELS[provider], "responded")
