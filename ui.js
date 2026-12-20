@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),val=id=>$(id).value,txt=(id,v)=>$(id).te
 const paths={plus:'M12 4v16M4 12h16',chat:'M4 19l-1 3 6-3h8a4 4 0 0 0 4-4V7a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v8Z M8 9h8M8 13h5',box:'M12 2 22 7v10l-10 5-10-5V7Z M2 7l10 5 10-5M12 12v10M7 4.5l10 5',search:'M17 17l5 5M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0',sliders:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M17 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',menu:'M3 6h18M3 12h18M3 18h18',panel:'M3 4h18v16H3zM14 4v16',snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-2-1-4M18 19l-1-4 3-2M4 13l3 2-1 4M18 5l-1 4 3 2',bars:'M4 20V11M12 20V4M20 20V8',arrow:'M5 12h14m-6-6 6 6-6 6',file:'M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6M9 16h6',clip:'M21 11 11 21a6 6 0 0 1-8-8L14 2a4 4 0 0 1 6 6L9 19a2 2 0 0 1-3-3L16 6',check:'M3 12l6 6L21 5',image:'M2 4h20v16H2ZM2 17l6-6 5 5 4-4 5 5M16 8h.1',up:'M12 20V4M5 11l7-7 7 7',close:'M6 6l12 12M6 18 18 6',spark:'m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z',cloud:'M6 18a5 5 0 1 1 1-10 6 6 0 0 1 12 2 4 4 0 0 1-1 8Z'}
 function icon(el,k){el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(i=>icon(i,i.dataset.i))
-const base=()=>({knowledge:'',consent:false})
+const base=()=>({knowledge:''})
 let previous='',generation=0
 let config={},token='',draft=base(),plan,job,plans=[],page='build',timer,version=0,art=false,urls=[],seen='',busy=false
 const small=()=>matchMedia('(max-width:760px)').matches, workspace=on=>document.body.classList.toggle('compact',!on)
@@ -210,30 +210,27 @@ function showPlan(p){
  history.replaceState(null,'','#build/'+p.id)
  const box=line(p.spec.model+' / '+p.spec.presets.join(' + ')+' / '+(p.spec.host?'Host after passing':'Download only'))
  for(const c of p.spec.cases)node(box,'p',c.question+' -> '+c.expected)
- node(box,'p',p.reply+' You can also tell me what to change.')
+ node(box,'p',p.reply)
  action(box,'Review plan',()=>workspace(true))
  workspace(!small());$('work').scrollTop=0;side();recent().catch(fail)
 }
 async function propose(message){
- const greeting=/^(hi+|hello+|hey+|howdy|hola|good (morning|afternoon|evening))( there| quantforge)?[\s!,.?\u{1f44b}]*$/iu.test(message)
- if(!greeting&&!draft.consent){
- draft.consent=confirm('Send builder messages and check scores in this chat to Gemini? Model search terms go to Hugging Face. Keep sensitive details out of chat. Attached documents stay out of Gemini prompts.')
- if(!draft.consent){$('prompt').value=message;return}
- }
  const current=++generation
- const waiting=line(greeting?'...':'Working on your request...')
+ const waiting=line('Waiting for Gemini...')
  let p
- try{p=await api('agent/chat',{message,previous,consent:draft.consent,knowledge:draft.knowledge})}
+ try{p=await api('agent/chat',{message,previous,knowledge:draft.knowledge})}
  finally{waiting.parentElement.remove()}
  if(current!==generation)return
- if(p.spec)return showPlan(p)
- if(p.id){
- previous=p.id;plan=job=null;clearTimeout(timer);version++
- history.replaceState(null,'','#build');side()
- }
  if(p.remaining!=null)txt('quota',p.remaining+' requests left today')
+ if(p.spec)return showPlan(p)
+ previous=p.id
+ if(!p.plan_id){plan=job=null;clearTimeout(timer);version++;history.replaceState(null,'','#build');side()}
  const box=line(p.reply)
- if(!p.ranking?.length)return
+ if(p.notice)node(box,'small',p.notice)
+ if(p.action==='budget'){await usage();node(box,'small',$('cost').textContent)}
+ if(p.action==='models')action(box,'My models',()=>navigate('models'))
+ if(['workspace','download','host'].includes(p.action))workspace(true)
+ if(!p.show_results)return
  const b=p.brief
  node(box,'small',b.presets.join(' + ')+' / '+(b.host?'Host after checks':'Download only')+'. Tell me if you want to change this.')
  for(const c of b.tests)node(box,'p',c.question+' -> '+c.expected)
@@ -244,7 +241,7 @@ async function propose(message){
  if(m.estimated_bytes)node(card,'small','Estimated compressed size '+mb(m.estimated_bytes))
  const link=node(card,'a','Hugging Face');link.href='https://huggingface.co/'+m.model;link.target='_blank';link.rel='noopener'
  action(card,'Choose model',async()=>{
- if(previous!==p.id||busy)return
+ if(busy)return
  busy=true
  try{await command(m.model)}finally{busy=false}
  })
@@ -253,20 +250,6 @@ async function propose(message){
 }
 async function command(text){
  line(text,true)
- const t=text.toLowerCase()
- if(/^(list|show|open)?\s*(my )?(jobs|builds|models)\b/.test(t))return navigate('models')
- if(/^((please )?stop|cancel)/.test(t)){workspace(true);line('Use the Stop hosting or Cancel build control in the workspace to confirm.');return}
-if(/^status|^progress/.test(t)){if(plan)await refresh(plan.id);line(job?job.status+' · '+job.phase+' · Hosting '+plan.session:'No active job in this conversation.');return}
- if(/^(show )?(credits?|budget)\??$/.test(t)){await usage();line($('cost').textContent+'. This is the app allowance. Check AWS Billing for your actual credits.');return}
- if(/^(download|export|save|host|deploy|preview)\b/.test(t)&&job?.results&&!/\b(new|build)\b/.test(t)){
- const candidates=Object.values(job.results)
- const m=candidates.find(x=>t.includes(x.preset.slice(0,2).toLowerCase()))||job.results[plan.selected]||candidates[0]
- if(/^(host|deploy|preview)/.test(t)){
- if(['READY','GENERATING'].includes(plan.session))return navigate('chat/'+plan.id)
- return reuse(m)
- }
- return download(m,/zip|kit/.test(t)?'zip':'gguf')
- }
  await propose(text)
 }
 function view(key){
@@ -278,7 +261,7 @@ function view(key){
  $('agentBar').hidden=key!=='build';$('art').hidden=key!=='chat'
  $('prompt').value='';$('prompt').maxLength=key==='chat'?300:2000
  $('prompt').placeholder=key==='chat'?'Message your quantized model…':'Ask QuantForge to find or build a model…'
- txt('note',key==='build'?'Only an approved plan starts a build.':key==='chat'?'Powered by your verified GGUF. Check important answers.':'Choose a model to open its conversation or review its build.')
+ txt('note',key==='build'?'Builder messages go to Gemini. Only approved plans start builds.':key==='chat'?'Powered by your verified GGUF. Check important answers.':'Choose a model to open its conversation or review its build.')
  $('send').disabled=key==='chat';$('rail').classList.remove('open');tags()
 }
 async function library(){

@@ -34,13 +34,13 @@ The shared cap is 24 Gemini attempts per UTC day. Provider quotas may stop reque
 
 ## Builder chat
 
-Send a fresh Idempotency-Key with each new POST /agent/chat. A greeting needs only the message field. For a real task, send a body like this.
+Send a fresh Idempotency-Key with each new POST /agent/chat. Every typed builder message goes to Gemini, including greetings and selections. For a real task, send a body like this.
 
-    {"message":"Answer questions about my shop. We open at 10 am on weekdays. Download only.","consent":true}
+    {"message":"Answer questions about my shop. We open at 10 am on weekdays. Download only."}
 
-Use the returned id as previous in the next message. If ranking is empty, answer the follow-up question. Otherwise review brief.tests and select a model.
+Use the returned id as previous in the next message. If show_results is false, answer the follow-up question. Otherwise review brief.tests and select a model.
 
-    {"previous":"<conversation id>","message":"1","consent":true}
+    {"previous":"<conversation id>","message":"1"}
 
 The server checks the selected repository and pins its manifest before returning a pending plan. Approve it using the hash and license step above. No weights are fetched during ranking or selection.
 

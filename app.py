@@ -236,10 +236,6 @@ def provider_list(u=U):
 def chat(f: providers.Turn, request: Request, u=U):
     text = f.message.strip()
     require(text, "Enter a message.", 422)
-    if re.fullmatch(providers.HELLO, text, re.I):
-        return dict(reply="Hi! What would you like your model to do?")
-    if re.fullmatch(r"(yes |please )?(approve|stop|jobs|status|credits)", text, re.I):
-        return dict(reply="Use the workspace controls to confirm changes.")
     require(f.consent, "Confirm sending this conversation to Gemini.", 422)
     body = f.model_dump()
     with transaction() as s:
@@ -255,21 +251,32 @@ def chat(f: providers.Turn, request: Request, u=U):
         if prior.get("kind") == "conversation":
             require(prior["expires"] > now(), "Conversation expired. Start a new chat.", 409)
         dialog = prior.get("dialog", [])[-6:]
-        context = {}
-        if prior.get("spec"):
-            previous = prior["spec"]
+        context = {
+            "candidates": [
+                dict(number=n, model=item["model"]) for n, item in enumerate(prior.get("ranking", []), 1)
+            ]
+        }
+        current = (
+            prior
+            if prior.get("spec")
+            else owned(s, prior["plan_id"], u, ["plan"])
+            if prior.get("plan_id")
+            else {}
+        )
+        if current:
+            context["plan_status"] = current["status"]
+            context["hosting"] = current["session"]
+            previous = current["spec"]
             context["previous_plan"] = {
                 k: previous[k] for k in ("model", "cases", "presets", "host", "profile")
             }
-        if prior.get("job"):
-            job = owned(s, prior["job"], u, ["build"])
+        if current.get("job"):
+            job = owned(s, current["job"], u, ["build"])
+            context["job_status"] = job["status"]
             context["scores"] = {
                 k: dict(before=v["baseline"].get("score"), after=v.get("score"))
                 for k, v in job.get("results", {}).items()
             }
-    spec = providers.select(f, prior)
-    if spec:
-        return save_plan(request, u, body, spec, dialog=dialog)
     creds = providers.configured().get("gemini")
     require(creds, "Gemini is unavailable. No model selected.", 503)
     remaining = providers.reserve("gemini", u, sha([u, request.headers["Idempotency-Key"]]))
@@ -278,22 +285,19 @@ def chat(f: providers.Turn, request: Request, u=U):
         dict(dialog=dialog, reference_attached=bool(f.knowledge), earlier=prior.get("brief"), **context),
         creds,
     )
+    if brief.selection is not None:
+        spec = providers.select(f, prior, brief)
+        return save_plan(
+            request, u, body, spec, dialog=dialog + [dict(assistant=brief.reply)], remaining=remaining
+        )
     ranking = []
+    notice = ""
     if brief.query and brief.tests and brief.instructions.strip():
-        repo = re.search(r"(?<![\w./])(" + providers.REPO + r")(?![\w./])", text)
-        query = repo[1].rstrip(".") if repo else brief.query.split("/")[-1]
-        if (
-            not repo
-            and re.fullmatch(providers.REPO, brief.query)
-            and any(brief.query in msg.get("user", "") for msg in dialog)
+        query = brief.query.strip()
+        if re.fullmatch(providers.REPO, query) and not any(
+            query.casefold() in msg.get("user", "").casefold() for msg in dialog
         ):
-            query = brief.query
-        if "/" not in query and re.search(
-            r"\b(coding|coder|python|javascript|programming)\b",
-            " ".join(t.get("user", "") for t in dialog),
-            re.I,
-        ):
-            query = "coder-0.5B"
+            query = query.split("/")[-1]
         ranking = providers.discovery(query)
         if ranking and not re.fullmatch(providers.REPO, query):
             limits = Form()
@@ -308,12 +312,11 @@ def chat(f: providers.Turn, request: Request, u=U):
                 )
             ranking = [item for item in ranking if item["estimated_bytes"] <= limits.disk * 1e9]
             if not ranking:
-                brief.reply = "No candidate fits that disk limit. Could you use more space or try a smaller preset?"
-                brief.query = ""
-        if not ranking and brief.query:
-            brief.reply = "I couldn't find a compatible match. This worker supports small Apache-2.0 Llama and Qwen2 text models. Would you like to try a different search?"
+                notice = "No results within the disk limit."
+        if not ranking and not notice:
+            notice = "No compatible Hugging Face results for this search."
     elif brief.query:
-        brief.reply = "What is one question your model should answer, and what should it say?"
+        notice = "No build proposed. A verifiable question and expected answer are required."
     with transaction() as s:
         gate(s)
         key = intent(request, u, body, s)
@@ -327,9 +330,13 @@ def chat(f: providers.Turn, request: Request, u=U):
             kind="conversation",
             expires=now() + 1800,
             dialog=dialog + [dict(assistant=brief.reply)],
-            brief=brief.model_dump(),
+            plan_id=current.get("id") if not brief.query else None,
+            brief=brief.model_dump() if brief.query else prior.get("brief", brief.model_dump()),
+            action=brief.action,
+            notice=notice,
             reply=brief.reply,
-            ranking=ranking,
+            ranking=ranking if brief.query else prior.get("ranking", []),
+            show_results=bool(ranking),
             remaining=remaining,
         )
         return s[i]
@@ -351,7 +358,7 @@ def propose(f: Form, request: Request, u=U):
     return save_plan(request, u, body, spec, f)
 
 
-def save_plan(request, u, body, spec, f=None, dialog=None):
+def save_plan(request, u, body, spec, f=None, dialog=None, remaining=None):
     with transaction() as s:
         key = intent(request, u, body, s)
         if "id" in key:
@@ -392,9 +399,8 @@ def save_plan(request, u, body, spec, f=None, dialog=None):
             mode="Gemini" if dialog else "Manual plan",
             dialog=dialog or [],
             goal=dialog[0]["user"][:400] if dialog else "",
-            reply="Review the checks and license before I fetch the weights."
-            if dialog
-            else explain(spec),
+            reply=dialog[-1]["assistant"] if dialog else explain(spec),
+            remaining=remaining,
         )
         return s[i]
 

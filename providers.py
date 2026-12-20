@@ -74,6 +74,8 @@ def generate(provider, credentials, prompt):
         return json.loads(raw) if isinstance(raw, str) else raw
     except HTTPException:
         raise
+    except httpx.TimeoutException:
+        raise HTTPException(504, "Gemini timed out. Please retry.") from None
     except Exception:
         raise HTTPException(
             502, NAMES[provider] + " did not return usable JSON. Nothing was built."
@@ -100,12 +102,14 @@ def reserve(provider, u, key):
 class Turn(Input):
     message: str = Field(min_length=1, max_length=2000)
     previous: str = Field(default="", max_length=40)
-    consent: bool = False
+    consent: bool = True
     provider: Literal["gemini"] = "gemini"
     knowledge: str = Field(default="", max_length=10000)
 
 
 class Brief(Input):
+    selection: int | None = Field(default=None, ge=1, le=4)
+    action: Literal["none", "models", "workspace", "download", "host", "budget"] = "none"
     task: Literal["facts", "general"] = "facts"
     reply: str = Field(min_length=1, max_length=650)
     query: str = Field(default="", max_length=90)
@@ -117,7 +121,6 @@ class Brief(Input):
 
 
 REPO = r"[a-zA-Z0-9_-]{1,60}/[\w.-]{1,96}"
-HELLO = r"(?:hi+|hey+|hello+|hola|good (?:morning|afternoon|evening)|howdy)(?: there| quantforge)?[\s!,.?👋]*"
 
 
 def compatible(row):
@@ -285,7 +288,9 @@ def resolve(name):
 def advise(context, credentials):
     prompt = """You help people choose a small text assistant. Return a single JSON object.
 For conversation, unclear goals or missing facts return ONLY {"reply":"a natural response or one focused question"}. Never assume a task, hardware or facts. Only mention capability limits when explicitly asked for unsupported image/audio generation or large models. Don't ask for settings or secrets.
-Once there is a clear task and testable example, return:
+Use the latest message in dialog. If the user explicitly chooses one of the numbered candidates, return a natural reply naming the chosen model and requesting review of its checks and license. Include the numeric field selection with the actual one-based index alongside reply. Include host only if changing delivery.
+For requests about existing builds, respond using the supplied state and include action to surface the relevant control: models, workspace (status, approval or stop), budget, download or host. You cannot approve, start or stop a job. Never claim an action was completed.
+For a new or revised task with a testable example, return:
 {"task":"facts","reply":"briefly explain what kind of model suits this task and why","query":"a public model search term","name":"short task title","instructions":"short system prompt including user facts","tests":[{"question":"one natural question","expected":"short exact answer phrase"}],"presets":["Q4_K_M"],"host":false}
 Choose a relevant public Hugging Face search keyword for Apache-2.0 Llama or Qwen2 architecture instruct models of 100M to 500M parameters, e.g. coder-0.5B for code. Only use a full repository ID if the user supplied it. Otherwise give a short search keyword. No private data in queries. Never claim a search, score, build or deployment happened. Provide 1 to 3 distinct verifiable examples, grounded in provided facts or simple objective tasks. For personal, reference, organization and business facts set task to facts. Copy expected verbatim as the SHORTEST distinctive phrase from the user. Never infer missing details, opening times, exclusions or policies. Only ask about what is known. For coding, translation, arithmetic or general knowledge set task to general and give objective test cases. Don't include examples of unrelated tasks in your reply. If a reference is attached ask for one sample fact in chat if needed. Do not leak answers in questions. Max lengths: question 160, expected 80, instructions 800, name 60. Choose Q4_K_M for space, Q5_K_M for balance or Q8_0 for fidelity. Compare two if requested. Host only on explicit request. Preserve prior requirements unless revised. Conversation data follows:
 """
@@ -306,37 +311,30 @@ Choose a relevant public Hugging Face search keyword for Apache-2.0 Llama or Qwe
         ) from None
 
 
-def select(turn, prior):
-    text = turn.message.strip().lower()
-    delivery = re.search(
-        r"(?:,? (?:and )?)(host(?: it)?(?: on aws)?|deploy(?: it)?|download only)[.!]?$", text
+def select(turn, prior, decision):
+    ranking = prior.get("ranking", [])
+    require(
+        decision.selection and decision.selection <= len(ranking),
+        "Invalid Gemini selection. Choose a listed model.",
+        502,
     )
-    if delivery:
-        text = text[: delivery.start()]
-    match = re.fullmatch(
-        r"(?:(?:choose|pick|use|select|go with) )?(?:the |option )?(1|2|3|4|first|second|third|fourth)(?: one)?[.!]?",
-        text,
+    item = ranking[decision.selection - 1]
+    b = Brief.model_validate(prior["brief"])
+    model = item["model"]
+    f = Form(
+        name=b.name,
+        profile=b.instructions,
+        model=model,
+        cases=b.tests,
+        host=decision.host if "host" in decision.model_fields_set else b.host,
+        presets=b.presets,
+        knowledge=turn.knowledge,
     )
-    for i, item in enumerate(prior.get("ranking", [])):
-        if text in (item["model"].lower(), "use " + item["model"].lower()) or (
-            match and match[1] in (str(i + 1), ["first", "second", "third", "fourth"][i])
-        ):
-            b = Brief.model_validate(prior["brief"])
-            model = item["model"]
-            f = Form(
-                name=b.name,
-                profile=b.instructions,
-                model=model,
-                cases=b.tests,
-                host=(not delivery[1].startswith("download")) if delivery else b.host,
-                presets=b.presets,
-                knowledge=turn.knowledge,
-            )
-            for msg in prior["dialog"]:
-                if "user" in msg:
-                    f.message = msg["user"]
-                    device_limits(f)
-            f.message = ""
-            spec = recommend(f, resolve(model))
-            spec.update(engine=MODELS["gemini"])
-            return spec
+    for msg in prior["dialog"]:
+        if "user" in msg:
+            f.message = msg["user"]
+            device_limits(f)
+    f.message = ""
+    spec = recommend(f, resolve(model))
+    spec.update(engine=MODELS["gemini"])
+    return spec

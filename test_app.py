@@ -36,7 +36,11 @@ def plan():
     return "/plans/" + p["id"], dict(hash=p["hash"], accept_license=True)
 
 
-def test_approval():
+def test_approval(monkeypatch):
+    monkeypatch.setattr(providers, "configured", lambda: {"gemini": {"key": "dummy"}})
+    monkeypatch.setattr(
+        providers, "generate", lambda *a: {"reply": "Review first", "action": "workspace"}
+    )
     path, a = plan()
     assert post(path + "/approve", a, user="guest").status_code == 404
     assert post(path + "/approve", dict(a, hash="wrong")).status_code == 409

@@ -42,6 +42,12 @@ def test_greeting_and_selection(planner, monkeypatch):
         assert "winter" not in prompt.lower() and "private attachment" not in prompt
         calls.append(prompt)
         if len(calls) == 1:
+            assert "Hi!" in prompt
+            return {"reply": "Gemini response"}
+        if len(calls) == 4:
+            assert "live/Small-Instruct" in prompt
+            return {"reply": "Your selection", "selection": 1}
+        if len(calls) == 2:
             return {"reply": "What should it do?"}
         assert "I need an assistant" in prompt
         return dict(
@@ -54,8 +60,8 @@ def test_greeting_and_selection(planner, monkeypatch):
     monkeypatch.setattr(providers, "generate", answer)
     monkeypatch.setattr(providers, "discovery", lambda q: [dict(model="live/Small-Instruct")])
     monkeypatch.setattr(providers, "resolve", lambda name: CAT[SMALL])
-    assert list(send({"message": "Hi!"}).json()) == ["reply"]
-    assert not calls
+    assert send({"message": "Hi!"}).json()["reply"] == "Gemini response"
+    assert len(calls) == 1
     first = send(dict(message="I need an assistant", consent=True), "ask").json()
     assert not first["ranking"]
     planner.update(previous=first["id"])
@@ -67,7 +73,7 @@ def test_greeting_and_selection(planner, monkeypatch):
     assert plan["status"] == "PENDING" and plan["spec"]["model"] == "live/Small-Instruct"
     assert plan["spec"]["cases"][0]["expected"] == "Pune"
     state.validate(plan)
-    assert send(choice, "select").json()["id"] == plan["id"] and len(calls) == 2
+    assert send(choice, "select").json()["id"] == plan["id"] and len(calls) == 4
     assert client.get("/api/v1/jobs").json() == []
     assert "private-test-value" not in client.get("/api/v1/agent/providers").text
 
@@ -80,6 +86,7 @@ def test_no_fallback(planner, monkeypatch):
         return httpx.Response(429)
 
     monkeypatch.setattr(httpx, "post", limited)
+    planner["message"] = "hello"
     assert send(planner).status_code == 429
     assert send(planner).status_code == 409
     assert len(sent) == 1
@@ -147,3 +154,19 @@ def test_conversation_isolation(planner, monkeypatch):
         headers={"Idempotency-Key": "another", "X-Demo-User": "guest"},
     )
     assert result.status_code == 404
+
+
+@pytest.mark.parametrize("message", ["hi", "hello", "status", "approve", "stop", "credits", "1"])
+def test_builder_always_uses_gemini(planner, monkeypatch, message):
+    calls = []
+
+    def generate(provider, credentials, prompt):
+        calls.append(provider)
+        assert message in prompt
+        return {"reply": "Response from the configured provider"}
+
+    monkeypatch.setattr(providers, "generate", generate)
+    result = send({"message": message})
+    assert result.json()["reply"] == "Response from the configured provider"
+    assert calls == ["gemini"]
+    assert client.get("/api/v1/jobs").json() == []
