@@ -1,0 +1,29 @@
+{
+  "region": "us-east-1",
+  "version": 3,
+  "build_memory_mb": 2560,
+  "infer_memory_mb": 2048,
+  "verified_until": 0,
+  "coverage_complete": false,
+  "units": "nano USD per listed unit, illustrative rounded ceilings only",
+  "lambda_gb_s": 16667,
+  "lambda_extra_gb_s": 31,
+  "lambda_call": 200,
+  "s3_gb_month": 23000000,
+  "ecr_gb_month": 100000000,
+  "egress_gb": 90000000,
+  "s3_put": 5000,
+  "s3_get": 400,
+  "http_call": 1000,
+  "ddb_write_unit": 625,
+  "ddb_read_unit": 125,
+  "log_gb": 500000000,
+  "sources": [
+    "https://aws.amazon.com/lambda/pricing/",
+    "https://aws.amazon.com/s3/pricing/",
+    "https://aws.amazon.com/ecr/pricing/",
+    "https://aws.amazon.com/api-gateway/pricing/",
+    "https://aws.amazon.com/dynamodb/pricing/",
+    "https://aws.amazon.com/cloudwatch/pricing/"
+  ]
+}

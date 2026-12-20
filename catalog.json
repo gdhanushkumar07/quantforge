@@ -1,0 +1,202 @@
+{
+  "Qwen/Qwen2.5-0.5B-Instruct": {
+    "license": "apache-2.0",
+    "sha": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "files": [
+      {
+        "rfilename": "LICENSE",
+        "blobId": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab",
+        "size": 11343
+      },
+      {
+        "rfilename": "config.json",
+        "blobId": "0dbb161213629a23f0fc00ef286e6b1e366d180f",
+        "size": 659
+      },
+      {
+        "rfilename": "generation_config.json",
+        "blobId": "dfc11073787daf1b0f9c0f1499487ab5f4c93738",
+        "size": 242
+      },
+      {
+        "rfilename": "merges.txt",
+        "blobId": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+        "size": 1671839
+      },
+      {
+        "rfilename": "model.safetensors",
+        "blobId": "d7db405a3f0d9bf1ba5bdd4e4211db8022ebe4eb",
+        "size": 988097824,
+        "lfs": {
+          "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "size": 988097824,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "blobId": "443909a61d429dff23010e5bddd28ff530edda00",
+        "size": 7031645
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "blobId": "07bfe0640cb5a0037f9322287fbfc682806cf672",
+        "size": 7305
+      },
+      {
+        "rfilename": "vocab.json",
+        "blobId": "4783fe10ac3adce15ac8f358ef5462739852c569",
+        "size": 2776833
+      }
+    ],
+    "params": 494032768
+  },
+  "HuggingFaceTB/SmolLM2-135M-Instruct": {
+    "license": "apache-2.0",
+    "sha": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+    "files": [
+      {
+        "rfilename": "config.json",
+        "blobId": "36293b6099200eb8aeb55ae2c01bca2ba46d80d0",
+        "size": 861
+      },
+      {
+        "rfilename": "generation_config.json",
+        "blobId": "da6c4d71a43aa7e6f785bdbb28ea5025438a73fa",
+        "size": 132
+      },
+      {
+        "rfilename": "merges.txt",
+        "blobId": "69503b13f727ba3812b6803e97442a6de05ef5eb",
+        "size": 466391
+      },
+      {
+        "rfilename": "model.safetensors",
+        "blobId": "2ef707371406f95f8aa91fb03a75f22f3c568299",
+        "size": 269060552,
+        "lfs": {
+          "sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+          "size": 269060552,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "blobId": "f922b1797f0c88e71addc8393787831f2477a4bd",
+        "size": 2104556
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "blobId": "8c7b22013909450429303ed10be4398bd63f5457",
+        "size": 3764
+      },
+      {
+        "rfilename": "vocab.json",
+        "blobId": "0ad5ecc2035b7031b88afb544ee95e2d49baa484",
+        "size": 800662
+      }
+    ],
+    "params": 134515008
+  },
+  "HuggingFaceTB/SmolLM2-360M-Instruct": {
+    "license": "apache-2.0",
+    "sha": "a10cc1512eabd3dde888204e902eca88bddb4951",
+    "files": [
+      {
+        "rfilename": "config.json",
+        "blobId": "4f2ae86545bb5c1d4fcc55644deef86be50a7dee",
+        "size": 846
+      },
+      {
+        "rfilename": "generation_config.json",
+        "blobId": "da6c4d71a43aa7e6f785bdbb28ea5025438a73fa",
+        "size": 132
+      },
+      {
+        "rfilename": "merges.txt",
+        "blobId": "69503b13f727ba3812b6803e97442a6de05ef5eb",
+        "size": 466391
+      },
+      {
+        "rfilename": "model.safetensors",
+        "blobId": "5e3cd2324bc51fbe72a42fc00f3ccd8da230cc04",
+        "size": 723674912,
+        "lfs": {
+          "sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+          "size": 723674912,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "blobId": "f922b1797f0c88e71addc8393787831f2477a4bd",
+        "size": 2104556
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "blobId": "8c7b22013909450429303ed10be4398bd63f5457",
+        "size": 3764
+      },
+      {
+        "rfilename": "vocab.json",
+        "blobId": "0ad5ecc2035b7031b88afb544ee95e2d49baa484",
+        "size": 800662
+      }
+    ],
+    "params": 361821120,
+    "kv_heads": 160
+  },
+  "Qwen/Qwen2.5-Coder-0.5B-Instruct": {
+    "license": "apache-2.0",
+    "sha": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+    "files": [
+      {
+        "rfilename": "LICENSE",
+        "blobId": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab",
+        "size": 11343
+      },
+      {
+        "rfilename": "config.json",
+        "blobId": "e2aa18293b0dd66539341467fa454878a5adb2be",
+        "size": 659
+      },
+      {
+        "rfilename": "generation_config.json",
+        "blobId": "c28f9c697cbc09f047434efec57556505af31111",
+        "size": 243
+      },
+      {
+        "rfilename": "merges.txt",
+        "blobId": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+        "size": 1671839
+      },
+      {
+        "rfilename": "model.safetensors",
+        "blobId": "eec1bfbec6eb971923b39af693d096d1016b0df3",
+        "size": 988097824,
+        "lfs": {
+          "sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+          "size": 988097824,
+          "pointerSize": 134
+        }
+      },
+      {
+        "rfilename": "tokenizer.json",
+        "blobId": "443909a61d429dff23010e5bddd28ff530edda00",
+        "size": 7031645
+      },
+      {
+        "rfilename": "tokenizer_config.json",
+        "blobId": "acee076f49bf3c0298e15de0909d1da7b392f0c3",
+        "size": 7305
+      },
+      {
+        "rfilename": "vocab.json",
+        "blobId": "4783fe10ac3adce15ac8f358ef5462739852c569",
+        "size": 2776833
+      }
+    ],
+    "params": 494032768,
+    "kv_heads": 48
+  }
+}

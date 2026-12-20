@@ -1,0 +1,12 @@
+services:
+  studio:
+    build: .
+    ports: ["127.0.0.1:8777:8777"]
+    entrypoint: ["python","serve.py"]
+    environment:
+      IN_CONTAINER: "true"
+      QF_DATA: /data
+    volumes: ["./data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuantForge · Model studio</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<nav id="rail">
+<div class="brand"><svg viewBox="0 0 36 36" width="35" height="35" fill="none"><path d="M18 1 34 10 18 19 2 10Z" fill="#7459ea"/><path d="m2 16 16 9 16-9M2 23l16 9 16-9" stroke="#523ad7" stroke-width="4"/></svg>QuantForge</div>
+<button id="fresh" class="primary"><i data-i="plus"></i>New chat</button>
+<a href="#build" id="navBuild"><i data-i="chat"></i>Builder chat</a>
+<a href="#models" id="navModels"><i data-i="box"></i>My models</a>
+<button id="discover"><i data-i="search"></i>Search models</button>
+<div class="eyebrow">Recent builds</div><div id="recent"></div>
+<div class="bottom"><button id="gear"><i data-i="sliders"></i>Build settings</button><div class="identity"><b>Q</b><div><strong id="who">Local workspace</strong><small id="cost">Checking connection</small></div></div><button id="login" hidden>Sign in</button></div>
+</nav>
+<header><button id="menu" class="square"><i data-i="menu"></i><span class="sr">Menu</span></button><strong id="heading">Builder chat</strong><span id="mode">Connecting</span><button id="toggle" aria-label="Show or hide build workspace"><i data-i="panel"></i><span>Workspace</span></button></header>
+<main>
+<div id="feed"><div id="inner">
+<section id="welcome">
+<svg class="land" viewBox="0 0 500 172" role="img" aria-label="Snowy mountains and pines beneath the northern lights">
+<defs>
+<linearGradient id="sky" x2=".8" y2=".8"><stop stop-color="#343778"/><stop offset=".5" stop-color="#7262d6"/><stop offset="1" stop-color="#e5bfee"/></linearGradient>
+<linearGradient id="light" x2=".15" y2="1"><stop stop-color="#78f2e5" stop-opacity="0"/><stop offset="1" stop-color="#93ffed" stop-opacity=".87"/></linearGradient>
+<clipPath id="edge"><path d="M13 148Q88 108 117 64C160 8 288-15 353 38S389 93 489 147L380 161H96Z"/></clipPath>
+<path id="pine" d="M0 0 -6 16H-3L-10 29H-6L-14 45H14L6 29H10L3 16H6Z"/>
+<path id="star" d="M0 -7Q0 0 6 0Q0 0 0 7Q0 0 -6 0Q0 0 0 -7"/>
+</defs>
+<g clip-path="url(#edge)">
+<rect width="500" height="170" fill="url(#sky)"/>
+<path d="M72 4H440V76C348 8 310 97 243 65S145 119 70 92Z" fill="url(#light)"/>
+<path d="M65 2H421V39C353 15 278 81 234 52S141 110 65 89Z" fill="url(#light)" opacity=".6"/>
+<circle cx="306" cy="60" r="17" fill="#fff5de"/>
+<g fill="white"><use href="#star" x="228" y="30"/><use href="#star" x="170" y="66"/><use href="#star" x="360" y="65"/><circle cx="192" cy="43" r="2"/><circle cx="264" cy="35" r="1.6"/><circle cx="285" cy="57" r="1.3"/><circle cx="340" cy="42" r="1.5"/></g>
+<path d="M17 148 145 83 192 111 234 60 287 104 348 73 468 148Z" fill="#4e479f"/>
+<path d="m234 60-52 62 35-23-3 13 29-25 31 11zM348 73 294 101 325 95 348 82 370 99Z" fill="#e1e8ff"/>
+<path d="m21 148 164-63 60 62 74-43 116 44Z" fill="#353576"/>
+<path d="m185 85-70 28 53-10-15 15 32-20 18 6Z" fill="#e2e9ff"/>
+<path d="M-20 128Q123 116 211 138T515 112V175H0Z" fill="#adb7f5"/>
+<path d="M0 141Q143 162 297 134T500 141V174H0Z" fill="#e1e7ff"/>
+<path d="M0 152Q136 119 269 151T520 139V172H0Z" fill="#f4f6ff"/>
+</g>
+<g fill="#2a2963"><use href="#pine" transform="translate(96 81) scale(1.45)"/><use href="#pine" transform="translate(125 111) scale(.8)"/><use href="#pine" transform="translate(69 108) scale(.95)"/><use href="#pine" transform="translate(383 82) scale(1.5)"/><use href="#pine" transform="translate(410 99) scale(1.15)"/><use href="#pine" transform="translate(443 127) scale(.6)"/><use href="#pine" transform="translate(357 107) scale(.85)"/></g>
+<path d="M205 147v-21l24-16 25 16v21Z" fill="#4c4088"/><path d="m199 129 30-20 31 20" fill="none" stroke="white" stroke-width="5"/><path d="M220 133h8v8h-8zm15 0h8v8h-8z" fill="#ffdb80"/>
+<g fill="#8672dd"><use href="#star" x="89" y="67"/><use href="#star" x="402" y="53"/><use href="#star" x="126" y="32"/></g></svg>
+<h1>What would you like to build?</h1>
+<p>Describe your task and device. I’ll find a model, compress it and test its answers with you.</p>
+<div class="ideas">
+<button id="winter"><i data-i="snow"></i><span>Build a winter drive assistant<small>Test a volunteer FAQ on an 8 GB laptop</small></span><i data-i="arrow"></i></button>
+<button id="compare"><i data-i="bars"></i><span>Compare two compression levels<small>Check quality against file size</small></span><i data-i="arrow"></i></button>
+<button id="docs"><i data-i="file"></i><span>Chat with my document<small>Use a PDF or text file as a reference</small></span><i data-i="arrow"></i></button>
+</div></section>
+<div id="messages" aria-live="polite"></div>
+</div></div>
+<div id="bottom"><div id="error" role="alert" hidden></div>
+<form id="composer">
+<div id="agentBar">
+<select aria-label="Planning provider" id="provider"><option value="">Choose planner</option><option disabled value="gemini">Gemini · setup needed</option><option disabled value="cf">Cloudflare · setup needed</option></select>
+<span id="quota" role="status"></span></div>
+<div id="attachments"></div>
+<textarea id="prompt" aria-label="Message" placeholder="Ask QuantForge to find or build a model…" rows="2" maxlength="2000"></textarea>
+<div class="flex">
+<button type="button" id="attach" class="square" title="Attach PDF or text" aria-label="Attach PDF or text"><i data-i="clip"></i></button>
+<button type="button" id="tests"><i data-i="check"></i>Quality tests</button>
+<button type="button" id="art" hidden><i data-i="image"></i>Illustration</button>
+<button type="button" id="settings"><i data-i="sliders"></i>Settings</button>
+<button id="send" class="primary square" aria-label="Send message"><i data-i="up"></i></button>
+</div></form>
+<small id="note">Only an approved plan starts a build.</small></div>
+</main>
+<aside id="work"><div class="flex"><strong>Build workspace</strong><button id="hide" class="square" aria-label="Close workspace"><i data-i="close"></i></button></div><div id="progress"></div><div id="details"></div></aside>
+<input hidden id="upload" type="file" accept=".pdf,.txt,.md">
+<dialog id="edit"><form id="editor"><div class="flex"><h2>Build settings</h2><button type="button" class="square" id="dismiss" aria-label="Close"><i data-i="close"></i></button></div>
+<label>Assistant name<input id="name" maxlength="60" required></label>
+<label>Instructions and facts<textarea id="profile" rows="4" maxlength="800" required></textarea></label>
+<div class="pair"><label>RAM in GB<input id="ram" type="number" step="any" min=".1" required></label><label>Free disk in GB<input id="disk" type="number" step="any" min=".01" required></label></div>
+<button type="button" id="detect">Detect device</button><small id="hardware"></small>
+<label>Model<select id="model"><option value="">Recommend automatically</option><option>Qwen/Qwen2.5-0.5B-Instruct</option><option>HuggingFaceTB/SmolLM2-135M-Instruct</option><option>HuggingFaceTB/SmolLM2-360M-Instruct</option><option>Qwen/Qwen2.5-Coder-0.5B-Instruct</option></select></label>
+<div class="pair"><label>Precision<select id="precision"><option>Q4_K_M</option><option>Q5_K_M</option><option>Q8_0</option></select></label><label>Compare with<select id="other"><option value="">None</option><option>Q4_K_M</option><option>Q5_K_M</option><option>Q8_0</option></select></label></div>
+<label><input type="checkbox" id="host"> Host the smallest passing preset for 15 minutes</label>
+<label><input type="checkbox" id="consent"> Send builder prompts and prior plan summaries to the selected AI. Files stay out of AI requests.</label>
+<label>Reference text<textarea id="knowledge" rows="3" maxlength="10000"></textarea></label><small>Stored with the plan and included in the offline kit. Use public or synthetic information.</small>
+<h3 id="testTitle">Quality tests</h3><small>One question per line. Separate the required phrase and optional forbidden phrase with |. Up to five tests.</small>
+<button type="button" id="suggest" class="outline">Suggest tests from my facts</button><small id="suggestion"></small>
+<textarea id="cases" rows="4" aria-label="Test cases" placeholder="Where do blankets go? | North Hall | East Gate"></textarea>
+<label>Minimum pass rate (%)<input type="number" min="1" max="100" id="minimum" required></label>
+<button class="primary wide">Review plan</button></form></dialog>
+<dialog id="credentials"><form method="dialog"><h2 id="challenge">Sign in</h2><label>Username<input id="username" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button value="continue" class="primary wide">Continue</button><button value="cancel" formnovalidate>Cancel</button></form></dialog>
+<script src="/ui.js"></script></body></html>

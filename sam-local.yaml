@@ -1,0 +1,19 @@
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  Studio:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: quantforge-api:local
+      Timeout: 25
+      MemorySize: 512
+      Environment:
+        Variables:
+          MODE: local
+          QF_DATA: /tmp/forge
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+      DockerBuildTarget: api
+      DockerTag: local
+

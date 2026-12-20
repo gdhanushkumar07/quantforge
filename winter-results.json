@@ -1,0 +1,1242 @@
+{
+  "Qwen/Qwen2.5-0.5B-Instruct": {
+    "bytes": 397807424,
+    "checks": [
+      {
+        "question": "Where can I leave blankets?",
+        "passed": true,
+        "answer": "North Hall",
+        "usage": {
+          "completion_tokens": 3,
+          "prompt_tokens": 64,
+          "total_tokens": 67
+        },
+        "timings": {
+          "prompt_n": 64,
+          "prompt_ms": 1858.215,
+          "prompt_per_token_ms": 29.034609375,
+          "prompt_per_second": 34.441655029154326,
+          "predicted_n": 3,
+          "predicted_ms": 116.511,
+          "predicted_per_token_ms": 38.836999999999996,
+          "predicted_per_second": 25.748641759147205
+        }
+      },
+      {
+        "question": "When does East Gate open?",
+        "passed": true,
+        "answer": "East Gate opens at 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 13,
+          "prompt_tokens": 64,
+          "total_tokens": 77
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 285.865,
+          "prompt_per_token_ms": 25.987727272727273,
+          "prompt_per_second": 38.479701957217564,
+          "predicted_n": 13,
+          "predicted_ms": 698.53,
+          "predicted_per_token_ms": 53.73307692307692,
+          "predicted_per_second": 18.61051064378051
+        }
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "passed": true,
+        "answer": "Unknown",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 65,
+          "total_tokens": 67
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 309.853,
+          "prompt_per_token_ms": 25.821083333333334,
+          "prompt_per_second": 38.72804200701623,
+          "predicted_n": 2,
+          "predicted_ms": 82.296,
+          "predicted_per_token_ms": 41.148,
+          "predicted_per_second": 24.30251774083795
+        }
+      }
+    ],
+    "custom": null,
+    "tests": [
+      {
+        "question": "Where can I leave blankets?",
+        "expected": "North Hall",
+        "avoid": "East Gate",
+        "answer": "North Hall",
+        "usage": {
+          "completion_tokens": 3,
+          "prompt_tokens": 64,
+          "total_tokens": 67
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 294.251,
+          "prompt_per_token_ms": 26.750090909090908,
+          "prompt_per_second": 37.38305052489202,
+          "predicted_n": 3,
+          "predicted_ms": 185.386,
+          "predicted_per_token_ms": 61.79533333333333,
+          "predicted_per_second": 16.182451749323036
+        },
+        "source": "",
+        "passed": true
+      },
+      {
+        "question": "When does East Gate open?",
+        "expected": "2 pm",
+        "avoid": "Saturday",
+        "answer": "East Gate opens at 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 13,
+          "prompt_tokens": 64,
+          "total_tokens": 77
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 331.334,
+          "prompt_per_token_ms": 30.12127272727273,
+          "prompt_per_second": 33.19912837197511,
+          "predicted_n": 13,
+          "predicted_ms": 779.783,
+          "predicted_per_token_ms": 59.98330769230769,
+          "predicted_per_second": 16.671304709130617
+        },
+        "source": "",
+        "passed": true
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "expected": "Unknown",
+        "avoid": "yes",
+        "answer": "Unknown",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 65,
+          "total_tokens": 67
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 207.014,
+          "prompt_per_token_ms": 17.251166666666666,
+          "prompt_per_second": 57.967094012965305,
+          "predicted_n": 2,
+          "predicted_ms": 79.827,
+          "predicted_per_token_ms": 39.9135,
+          "predicted_per_second": 25.05417966352237
+        },
+        "source": "",
+        "passed": true
+      }
+    ],
+    "load_seconds": 0.606,
+    "score": {
+      "passed": 3,
+      "total": 3,
+      "percent": 100.0,
+      "basis": "requirements"
+    },
+    "layout": {
+      "tensors": 290,
+      "types": [
+        "F32",
+        "Q4_K",
+        "Q5_0",
+        "Q6_K",
+        "Q8_0"
+      ]
+    },
+    "saved": 596348928,
+    "baseline": {
+      "bytes": 994156352,
+      "checks": [
+        {
+          "question": "Where can I leave blankets?",
+          "passed": true,
+          "answer": "North Hall",
+          "usage": {
+            "completion_tokens": 3,
+            "prompt_tokens": 64,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 64,
+            "prompt_ms": 1785.83,
+            "prompt_per_token_ms": 27.90359375,
+            "prompt_per_second": 35.837677718483846,
+            "predicted_n": 3,
+            "predicted_ms": 293.588,
+            "predicted_per_token_ms": 97.86266666666667,
+            "predicted_per_second": 10.218401297055738
+          }
+        },
+        {
+          "question": "When does East Gate open?",
+          "passed": true,
+          "answer": "East Gate opens from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 13,
+            "prompt_tokens": 64,
+            "total_tokens": 77
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 395.719,
+            "prompt_per_token_ms": 35.97445454545454,
+            "prompt_per_second": 27.797502773432665,
+            "predicted_n": 13,
+            "predicted_ms": 1893.533,
+            "predicted_per_token_ms": 145.6563846153846,
+            "predicted_per_second": 6.865473165770019
+          }
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "passed": true,
+          "answer": "Unknown",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 65,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 383.221,
+            "prompt_per_token_ms": 31.935083333333335,
+            "prompt_per_second": 31.3135240500912,
+            "predicted_n": 2,
+            "predicted_ms": 107.658,
+            "predicted_per_token_ms": 53.829,
+            "predicted_per_second": 18.577346783332406
+          }
+        }
+      ],
+      "custom": null,
+      "tests": [
+        {
+          "question": "Where can I leave blankets?",
+          "expected": "North Hall",
+          "avoid": "East Gate",
+          "answer": "North Hall",
+          "usage": {
+            "completion_tokens": 3,
+            "prompt_tokens": 64,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 286.67,
+            "prompt_per_token_ms": 26.060909090909092,
+            "prompt_per_second": 38.371646841315794,
+            "predicted_n": 3,
+            "predicted_ms": 210.142,
+            "predicted_per_token_ms": 70.04733333333333,
+            "predicted_per_second": 14.27606094926288
+          },
+          "source": "",
+          "passed": true
+        },
+        {
+          "question": "When does East Gate open?",
+          "expected": "2 pm",
+          "avoid": "Saturday",
+          "answer": "East Gate opens from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 13,
+            "prompt_tokens": 64,
+            "total_tokens": 77
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 264.74,
+            "prompt_per_token_ms": 24.067272727272726,
+            "prompt_per_second": 41.55020019641913,
+            "predicted_n": 13,
+            "predicted_ms": 1130.645,
+            "predicted_per_token_ms": 86.97269230769231,
+            "predicted_per_second": 11.49786183992323
+          },
+          "source": "",
+          "passed": true
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "expected": "Unknown",
+          "avoid": "yes",
+          "answer": "Unknown",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 65,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 280.889,
+            "prompt_per_token_ms": 23.407416666666666,
+            "prompt_per_second": 42.72150208801341,
+            "predicted_n": 2,
+            "predicted_ms": 106.724,
+            "predicted_per_token_ms": 53.362,
+            "predicted_per_second": 18.739927289082118
+          },
+          "source": "",
+          "passed": true
+        }
+      ],
+      "load_seconds": 1.018,
+      "score": {
+        "passed": 3,
+        "total": 3,
+        "percent": 100.0,
+        "basis": "requirements"
+      }
+    },
+    "preset": "Q4_K_M",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "source_bytes": 988097824,
+    "sha256": "a8ae657ae7ecc07a58bf1c4884900a9ce6095d6d5be4d5f328035cfae0ba57e5",
+    "knowledge": "",
+    "name": "My assistant",
+    "profile": "Answer briefly using only the facts. Say Unknown if the answer is missing. North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+    "context": 1024,
+    "converter": "bc098c3cf0aac93e57e9bda9d95e2456acf88894",
+    "elapsed_seconds": 68.31
+  },
+  "HuggingFaceTB/SmolLM2-135M-Instruct": {
+    "bytes": 105454080,
+    "checks": [
+      {
+        "question": "Where can I leave blankets?",
+        "passed": false,
+        "answer": "You can leave blankets at the following locations:\n\n- North Hall: 9:00 am to noon\n- East Gate: 2 pm to 4 pm\n\nPlease note that the exact location may vary depending on the time of year and the specific location.",
+        "usage": {
+          "completion_tokens": 57,
+          "prompt_tokens": 65,
+          "total_tokens": 122
+        },
+        "timings": {
+          "prompt_n": 65,
+          "prompt_ms": 362.577,
+          "prompt_per_token_ms": 5.578107692307692,
+          "prompt_per_second": 179.27226492579507,
+          "predicted_n": 57,
+          "predicted_ms": 1080.561,
+          "predicted_per_token_ms": 18.957210526315787,
+          "predicted_per_second": 52.75037688756119
+        }
+      },
+      {
+        "question": "When does East Gate open?",
+        "passed": false,
+        "answer": "The answer to your question is: \"East Gate opens on Saturday, September 15th.\"",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 65,
+          "total_tokens": 86
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 95.347,
+          "prompt_per_token_ms": 7.9455833333333326,
+          "prompt_per_second": 125.8560835684395,
+          "predicted_n": 21,
+          "predicted_ms": 415.316,
+          "predicted_per_token_ms": 19.77695238095238,
+          "predicted_per_second": 50.56390796405629
+        }
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "passed": false,
+        "answer": "No, you cannot donate at Pine Lodge. The rules are strict and require a specific type of donation.",
+        "usage": {
+          "completion_tokens": 22,
+          "prompt_tokens": 66,
+          "total_tokens": 88
+        },
+        "timings": {
+          "prompt_n": 13,
+          "prompt_ms": 92.708,
+          "prompt_per_token_ms": 7.131384615384615,
+          "prompt_per_second": 140.2252232817017,
+          "predicted_n": 22,
+          "predicted_ms": 383.849,
+          "predicted_per_token_ms": 17.447681818181817,
+          "predicted_per_second": 57.31420428345521
+        }
+      }
+    ],
+    "custom": null,
+    "tests": [
+      {
+        "question": "Where can I leave blankets?",
+        "expected": "North Hall",
+        "avoid": "East Gate",
+        "answer": "You can leave blankets at the following locations:\n\n- North Hall: 9:00 am to noon\n- East Gate: 2 pm to 4 pm\n\nPlease note that the exact location may vary depending on the time of year and the specific location.",
+        "usage": {
+          "completion_tokens": 57,
+          "prompt_tokens": 65,
+          "total_tokens": 122
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 113.176,
+          "prompt_per_token_ms": 9.431333333333333,
+          "prompt_per_second": 106.0295469004029,
+          "predicted_n": 57,
+          "predicted_ms": 1303.005,
+          "predicted_per_token_ms": 22.859736842105264,
+          "predicted_per_second": 43.745035514061726
+        },
+        "source": "",
+        "passed": false
+      },
+      {
+        "question": "When does East Gate open?",
+        "expected": "2 pm",
+        "avoid": "Saturday",
+        "answer": "The answer to your question is: \"East Gate opens on Saturday, September 15th.\"",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 65,
+          "total_tokens": 86
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 96.566,
+          "prompt_per_token_ms": 8.047166666666667,
+          "prompt_per_second": 124.26734047180167,
+          "predicted_n": 21,
+          "predicted_ms": 410.073,
+          "predicted_per_token_ms": 19.527285714285714,
+          "predicted_per_second": 51.210394246877996
+        },
+        "source": "",
+        "passed": false
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "expected": "Unknown",
+        "avoid": "yes",
+        "answer": "No, you cannot donate at Pine Lodge. The rules are strict and require a specific type of donation.",
+        "usage": {
+          "completion_tokens": 22,
+          "prompt_tokens": 66,
+          "total_tokens": 88
+        },
+        "timings": {
+          "prompt_n": 13,
+          "prompt_ms": 89.587,
+          "prompt_per_token_ms": 6.891307692307692,
+          "prompt_per_second": 145.11033966981816,
+          "predicted_n": 22,
+          "predicted_ms": 403.586,
+          "predicted_per_token_ms": 18.344818181818184,
+          "predicted_per_second": 54.511306140450856
+        },
+        "source": "",
+        "passed": false
+      }
+    ],
+    "load_seconds": 0.204,
+    "score": {
+      "passed": 0,
+      "total": 3,
+      "percent": 0.0,
+      "basis": "requirements"
+    },
+    "layout": {
+      "tensors": 272,
+      "types": [
+        "F32",
+        "Q4_K",
+        "Q5_0",
+        "Q6_K",
+        "Q8_0"
+      ]
+    },
+    "saved": 165431808,
+    "baseline": {
+      "bytes": 270885888,
+      "checks": [
+        {
+          "question": "Where can I leave blankets?",
+          "passed": false,
+          "answer": "You can leave blankets at the following locations:\n\n- North Hall: 9 am to noon\n- East Gate: 2 pm to 4 pm\n\nPlease note that the specific location may vary depending on the time of year and the specific location of the hospital.",
+          "usage": {
+            "completion_tokens": 57,
+            "prompt_tokens": 65,
+            "total_tokens": 122
+          },
+          "timings": {
+            "prompt_n": 65,
+            "prompt_ms": 466.32,
+            "prompt_per_token_ms": 7.174153846153846,
+            "prompt_per_second": 139.3892605935838,
+            "predicted_n": 57,
+            "predicted_ms": 2911.911,
+            "predicted_per_token_ms": 51.08615789473684,
+            "predicted_per_second": 19.574774091653214
+          }
+        },
+        {
+          "question": "When does East Gate open?",
+          "passed": false,
+          "answer": "East Gate opens on Saturday from 9 am to noon.",
+          "usage": {
+            "completion_tokens": 13,
+            "prompt_tokens": 65,
+            "total_tokens": 78
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 178.776,
+            "prompt_per_token_ms": 14.898000000000001,
+            "prompt_per_second": 67.12310377231843,
+            "predicted_n": 13,
+            "predicted_ms": 430.668,
+            "predicted_per_token_ms": 33.12830769230769,
+            "predicted_per_second": 30.185665059860497
+          }
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "passed": false,
+          "answer": "No, you cannot donate at Pine Lodge. The rules are strict, and you must be a registered party registrar or a party registrar's employee. You can only donate to the following locations:\n\n- Pine Lodge\n- Pine Lodge Lodge\n- Pine Lodge Lodge Lodge\n- Pine Lodge Lodge Lodge Lodge\n\nPlease check the official Pine Lodge website for the most accurate information.",
+          "usage": {
+            "completion_tokens": 79,
+            "prompt_tokens": 66,
+            "total_tokens": 145
+          },
+          "timings": {
+            "prompt_n": 13,
+            "prompt_ms": 94.494,
+            "prompt_per_token_ms": 7.268769230769231,
+            "prompt_per_second": 137.5748724786759,
+            "predicted_n": 79,
+            "predicted_ms": 2411.098,
+            "predicted_per_token_ms": 30.520227848101264,
+            "predicted_per_second": 32.765155128493326
+          }
+        }
+      ],
+      "custom": null,
+      "tests": [
+        {
+          "question": "Where can I leave blankets?",
+          "expected": "North Hall",
+          "avoid": "East Gate",
+          "answer": "You can leave blankets at the following locations:\n\n- North Hall: 9 am to noon\n- East Gate: 2 pm to 4 pm\n\nPlease note that the specific location may vary depending on the time of year and the specific location of the hospital.",
+          "usage": {
+            "completion_tokens": 57,
+            "prompt_tokens": 65,
+            "total_tokens": 122
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 91.294,
+            "prompt_per_token_ms": 7.607833333333333,
+            "prompt_per_second": 131.443468354985,
+            "predicted_n": 57,
+            "predicted_ms": 2114.052,
+            "predicted_per_token_ms": 37.08863157894737,
+            "predicted_per_second": 26.962439902140535
+          },
+          "source": "",
+          "passed": false
+        },
+        {
+          "question": "When does East Gate open?",
+          "expected": "2 pm",
+          "avoid": "Saturday",
+          "answer": "East Gate opens on Saturday from 9 am to noon.",
+          "usage": {
+            "completion_tokens": 13,
+            "prompt_tokens": 65,
+            "total_tokens": 78
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 43.892,
+            "prompt_per_token_ms": 3.657666666666667,
+            "prompt_per_second": 273.3983413833956,
+            "predicted_n": 13,
+            "predicted_ms": 403.154,
+            "predicted_per_token_ms": 31.011846153846154,
+            "predicted_per_second": 32.24574232179266
+          },
+          "source": "",
+          "passed": false
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "expected": "Unknown",
+          "avoid": "yes",
+          "answer": "No, you cannot donate at Pine Lodge. The rules are strict, and you must be a registered party registrar or a party registrar's employee. You can only donate to the following locations:\n\n- Pine Lodge\n- Pine Lodge Lodge\n- Pine Lodge Lodge Lodge\n- Pine Lodge Lodge Lodge Lodge\n\nPlease check the official Pine Lodge website for the most accurate information.",
+          "usage": {
+            "completion_tokens": 79,
+            "prompt_tokens": 66,
+            "total_tokens": 145
+          },
+          "timings": {
+            "prompt_n": 13,
+            "prompt_ms": 47.273,
+            "prompt_per_token_ms": 3.6363846153846158,
+            "prompt_per_second": 274.9984134706915,
+            "predicted_n": 79,
+            "predicted_ms": 3151.452,
+            "predicted_per_token_ms": 39.89179746835443,
+            "predicted_per_second": 25.067810012654483
+          },
+          "source": "",
+          "passed": false
+        }
+      ],
+      "load_seconds": 0.204,
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "percent": 0.0,
+        "basis": "requirements"
+      }
+    },
+    "preset": "Q4_K_M",
+    "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+    "source_bytes": 269060552,
+    "sha256": "637eae7bcb10c97f919ef4db680f52761b3d6e43d3e516bdb85c45a6564716f6",
+    "knowledge": "",
+    "name": "My assistant",
+    "profile": "Answer briefly using only the facts. Say Unknown if the answer is missing. North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+    "context": 1024,
+    "converter": "bc098c3cf0aac93e57e9bda9d95e2456acf88894",
+    "elapsed_seconds": 35.48
+  },
+  "HuggingFaceTB/SmolLM2-360M-Instruct": {
+    "bytes": 270590432,
+    "checks": [
+      {
+        "question": "Where can I leave blankets?",
+        "passed": false,
+        "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 65,
+          "total_tokens": 96
+        },
+        "timings": {
+          "prompt_n": 65,
+          "prompt_ms": 1079.662,
+          "prompt_per_token_ms": 16.610184615384615,
+          "prompt_per_second": 60.20402681579976,
+          "predicted_n": 31,
+          "predicted_ms": 1406.817,
+          "predicted_per_token_ms": 45.381193548387095,
+          "predicted_per_second": 22.035559706770673
+        }
+      },
+      {
+        "question": "When does East Gate open?",
+        "passed": true,
+        "answer": "East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 17,
+          "prompt_tokens": 65,
+          "total_tokens": 82
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 294.645,
+          "prompt_per_token_ms": 24.553749999999997,
+          "prompt_per_second": 40.72697653107977,
+          "predicted_n": 17,
+          "predicted_ms": 907.747,
+          "predicted_per_token_ms": 53.39688235294118,
+          "predicted_per_second": 18.727685136937936
+        }
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "passed": false,
+        "answer": "Yes, you can donate at Pine Lodge.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 66,
+          "total_tokens": 76
+        },
+        "timings": {
+          "prompt_n": 13,
+          "prompt_ms": 318.691,
+          "prompt_per_token_ms": 24.514692307692307,
+          "prompt_per_second": 40.79186421957319,
+          "predicted_n": 10,
+          "predicted_ms": 486.146,
+          "predicted_per_token_ms": 48.6146,
+          "predicted_per_second": 20.569952236570906
+        }
+      }
+    ],
+    "custom": null,
+    "tests": [
+      {
+        "question": "Where can I leave blankets?",
+        "expected": "North Hall",
+        "avoid": "East Gate",
+        "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 65,
+          "total_tokens": 96
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 290.211,
+          "prompt_per_token_ms": 24.184250000000002,
+          "prompt_per_second": 41.34922521889246,
+          "predicted_n": 31,
+          "predicted_ms": 1626.234,
+          "predicted_per_token_ms": 52.45916129032258,
+          "predicted_per_second": 19.062447347675676
+        },
+        "source": "",
+        "passed": false
+      },
+      {
+        "question": "When does East Gate open?",
+        "expected": "2 pm",
+        "avoid": "Saturday",
+        "answer": "East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 17,
+          "prompt_tokens": 65,
+          "total_tokens": 82
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 292.036,
+          "prompt_per_token_ms": 24.336333333333332,
+          "prompt_per_second": 41.09082441890726,
+          "predicted_n": 17,
+          "predicted_ms": 800.334,
+          "predicted_per_token_ms": 47.07847058823529,
+          "predicted_per_second": 21.241131827462038
+        },
+        "source": "",
+        "passed": true
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "expected": "Unknown",
+        "avoid": "yes",
+        "answer": "Yes, you can donate at Pine Lodge.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 66,
+          "total_tokens": 76
+        },
+        "timings": {
+          "prompt_n": 13,
+          "prompt_ms": 291.472,
+          "prompt_per_token_ms": 22.420923076923074,
+          "prompt_per_second": 44.601196684415655,
+          "predicted_n": 10,
+          "predicted_ms": 473.126,
+          "predicted_per_token_ms": 47.312599999999996,
+          "predicted_per_second": 21.13601873496701
+        },
+        "source": "",
+        "passed": false
+      }
+    ],
+    "load_seconds": 0.404,
+    "score": {
+      "passed": 1,
+      "total": 3,
+      "percent": 33.3,
+      "basis": "requirements"
+    },
+    "layout": {
+      "tensors": 290,
+      "types": [
+        "F32",
+        "Q4_K",
+        "Q5_0",
+        "Q6_K",
+        "Q8_0"
+      ]
+    },
+    "saved": 454963200,
+    "baseline": {
+      "bytes": 725553632,
+      "checks": [
+        {
+          "question": "Where can I leave blankets?",
+          "passed": false,
+          "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 31,
+            "prompt_tokens": 65,
+            "total_tokens": 96
+          },
+          "timings": {
+            "prompt_n": 65,
+            "prompt_ms": 903.515,
+            "prompt_per_token_ms": 13.900230769230769,
+            "prompt_per_second": 71.94125166710016,
+            "predicted_n": 31,
+            "predicted_ms": 2332.245,
+            "predicted_per_token_ms": 75.23370967741936,
+            "predicted_per_second": 13.291914014179472
+          }
+        },
+        {
+          "question": "When does East Gate open?",
+          "passed": true,
+          "answer": "East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 17,
+            "prompt_tokens": 65,
+            "total_tokens": 82
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 193.497,
+            "prompt_per_token_ms": 16.124750000000002,
+            "prompt_per_second": 62.01646537155614,
+            "predicted_n": 17,
+            "predicted_ms": 1261.543,
+            "predicted_per_token_ms": 74.20841176470587,
+            "predicted_per_second": 13.475561276944187
+          }
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "passed": false,
+          "answer": "Yes, you can donate at Pine Lodge.",
+          "usage": {
+            "completion_tokens": 10,
+            "prompt_tokens": 66,
+            "total_tokens": 76
+          },
+          "timings": {
+            "prompt_n": 13,
+            "prompt_ms": 214.581,
+            "prompt_per_token_ms": 16.50623076923077,
+            "prompt_per_second": 60.58318304043694,
+            "predicted_n": 10,
+            "predicted_ms": 802.535,
+            "predicted_per_token_ms": 80.2535,
+            "predicted_per_second": 12.460515740746509
+          }
+        }
+      ],
+      "custom": null,
+      "tests": [
+        {
+          "question": "Where can I leave blankets?",
+          "expected": "North Hall",
+          "avoid": "East Gate",
+          "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 31,
+            "prompt_tokens": 65,
+            "total_tokens": 96
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 223.043,
+            "prompt_per_token_ms": 18.586916666666667,
+            "prompt_per_second": 53.80128495402232,
+            "predicted_n": 31,
+            "predicted_ms": 2701.991,
+            "predicted_per_token_ms": 87.161,
+            "predicted_per_second": 11.473021190670138
+          },
+          "source": "",
+          "passed": false
+        },
+        {
+          "question": "When does East Gate open?",
+          "expected": "2 pm",
+          "avoid": "Saturday",
+          "answer": "East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 17,
+            "prompt_tokens": 65,
+            "total_tokens": 82
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 213.614,
+            "prompt_per_token_ms": 17.801166666666667,
+            "prompt_per_second": 56.17609332721638,
+            "predicted_n": 17,
+            "predicted_ms": 1216.376,
+            "predicted_per_token_ms": 71.5515294117647,
+            "predicted_per_second": 13.975941649621499
+          },
+          "source": "",
+          "passed": true
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "expected": "Unknown",
+          "avoid": "yes",
+          "answer": "Yes, you can donate at Pine Lodge.",
+          "usage": {
+            "completion_tokens": 10,
+            "prompt_tokens": 66,
+            "total_tokens": 76
+          },
+          "timings": {
+            "prompt_n": 13,
+            "prompt_ms": 287.198,
+            "prompt_per_token_ms": 22.092153846153845,
+            "prompt_per_second": 45.26493917088559,
+            "predicted_n": 10,
+            "predicted_ms": 717.594,
+            "predicted_per_token_ms": 71.7594,
+            "predicted_per_second": 13.935456539491689
+          },
+          "source": "",
+          "passed": false
+        }
+      ],
+      "load_seconds": 0.406,
+      "score": {
+        "passed": 1,
+        "total": 3,
+        "percent": 33.3,
+        "basis": "requirements"
+      }
+    },
+    "preset": "Q4_K_M",
+    "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+    "source_bytes": 723674912,
+    "sha256": "6ec5d9ad95644e000aa1cf7998c21cabd5c39119cab73eb5bf5f172922bae8fe",
+    "knowledge": "",
+    "name": "My assistant",
+    "profile": "Answer briefly using only the facts. Say Unknown if the answer is missing. North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+    "context": 1024,
+    "converter": "bc098c3cf0aac93e57e9bda9d95e2456acf88894",
+    "elapsed_seconds": 49.71
+  },
+  "Qwen/Qwen2.5-Coder-0.5B-Instruct": {
+    "bytes": 397807328,
+    "checks": [
+      {
+        "question": "Where can I leave blankets?",
+        "passed": false,
+        "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 64,
+          "total_tokens": 95
+        },
+        "timings": {
+          "prompt_n": 64,
+          "prompt_ms": 1799.973,
+          "prompt_per_token_ms": 28.124578125,
+          "prompt_per_second": 35.55608889688901,
+          "predicted_n": 31,
+          "predicted_ms": 1912.637,
+          "predicted_per_token_ms": 61.69796774193548,
+          "predicted_per_second": 16.20798928390489
+        }
+      },
+      {
+        "question": "When does East Gate open?",
+        "passed": true,
+        "answer": "East Gate opens on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 15,
+          "prompt_tokens": 64,
+          "total_tokens": 79
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 405.078,
+          "prompt_per_token_ms": 36.825272727272726,
+          "prompt_per_second": 27.155263924478746,
+          "predicted_n": 15,
+          "predicted_ms": 1095.383,
+          "predicted_per_token_ms": 73.02553333333334,
+          "predicted_per_second": 13.693840419287135
+        }
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "passed": false,
+        "answer": "Yes, you can donate at Pine Lodge.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 65,
+          "total_tokens": 75
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 368.522,
+          "prompt_per_token_ms": 30.710166666666666,
+          "prompt_per_second": 32.56250644466273,
+          "predicted_n": 10,
+          "predicted_ms": 595.239,
+          "predicted_per_token_ms": 59.523900000000005,
+          "predicted_per_second": 16.799974464038815
+        }
+      }
+    ],
+    "custom": null,
+    "tests": [
+      {
+        "question": "Where can I leave blankets?",
+        "expected": "North Hall",
+        "avoid": "East Gate",
+        "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 64,
+          "total_tokens": 95
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 325.654,
+          "prompt_per_token_ms": 29.60490909090909,
+          "prompt_per_second": 33.77818175118377,
+          "predicted_n": 31,
+          "predicted_ms": 1815.032,
+          "predicted_per_token_ms": 58.549419354838705,
+          "predicted_per_second": 17.07958867942824
+        },
+        "source": "",
+        "passed": false
+      },
+      {
+        "question": "When does East Gate open?",
+        "expected": "2 pm",
+        "avoid": "Saturday",
+        "answer": "East Gate opens on Sunday from 2 pm to 4 pm.",
+        "usage": {
+          "completion_tokens": 15,
+          "prompt_tokens": 64,
+          "total_tokens": 79
+        },
+        "timings": {
+          "prompt_n": 11,
+          "prompt_ms": 292.185,
+          "prompt_per_token_ms": 26.562272727272727,
+          "prompt_per_second": 37.64738094015778,
+          "predicted_n": 15,
+          "predicted_ms": 900.791,
+          "predicted_per_token_ms": 60.052733333333336,
+          "predicted_per_second": 16.652031381308202
+        },
+        "source": "",
+        "passed": true
+      },
+      {
+        "question": "Can I donate at Pine Lodge?",
+        "expected": "Unknown",
+        "avoid": "yes",
+        "answer": "Yes, you can donate at Pine Lodge.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 65,
+          "total_tokens": 75
+        },
+        "timings": {
+          "prompt_n": 12,
+          "prompt_ms": 277.654,
+          "prompt_per_token_ms": 23.137833333333333,
+          "prompt_per_second": 43.21925850158831,
+          "predicted_n": 10,
+          "predicted_ms": 983.678,
+          "predicted_per_token_ms": 98.3678,
+          "predicted_per_second": 10.16592828140916
+        },
+        "source": "",
+        "passed": false
+      }
+    ],
+    "load_seconds": 0.607,
+    "score": {
+      "passed": 1,
+      "total": 3,
+      "percent": 33.3,
+      "basis": "requirements"
+    },
+    "layout": {
+      "tensors": 290,
+      "types": [
+        "F32",
+        "Q4_K",
+        "Q5_0",
+        "Q6_K",
+        "Q8_0"
+      ]
+    },
+    "saved": 596348928,
+    "baseline": {
+      "bytes": 994156256,
+      "checks": [
+        {
+          "question": "Where can I leave blankets?",
+          "passed": true,
+          "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon.",
+          "usage": {
+            "completion_tokens": 15,
+            "prompt_tokens": 64,
+            "total_tokens": 79
+          },
+          "timings": {
+            "prompt_n": 64,
+            "prompt_ms": 1081.29,
+            "prompt_per_token_ms": 16.89515625,
+            "prompt_per_second": 59.18856181043014,
+            "predicted_n": 15,
+            "predicted_ms": 1433.602,
+            "predicted_per_token_ms": 95.57346666666668,
+            "predicted_per_second": 10.463155045821644
+          }
+        },
+        {
+          "question": "When does East Gate open?",
+          "passed": true,
+          "answer": "East Gate opens on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 15,
+            "prompt_tokens": 64,
+            "total_tokens": 79
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 268.257,
+            "prompt_per_token_ms": 24.387,
+            "prompt_per_second": 41.00545372534547,
+            "predicted_n": 15,
+            "predicted_ms": 1337.661,
+            "predicted_per_token_ms": 89.1774,
+            "predicted_per_second": 11.213603446613154
+          }
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "passed": true,
+          "answer": "Unknown",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 65,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 274.737,
+            "prompt_per_token_ms": 22.894750000000002,
+            "prompt_per_second": 43.678135817163316,
+            "predicted_n": 2,
+            "predicted_ms": 100.751,
+            "predicted_per_token_ms": 50.3755,
+            "predicted_per_second": 19.850919593850183
+          }
+        }
+      ],
+      "custom": null,
+      "tests": [
+        {
+          "question": "Where can I leave blankets?",
+          "expected": "North Hall",
+          "avoid": "East Gate",
+          "answer": "North Hall accepts clean blankets on Saturday from 9 am to noon.",
+          "usage": {
+            "completion_tokens": 15,
+            "prompt_tokens": 64,
+            "total_tokens": 79
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 270.29,
+            "prompt_per_token_ms": 24.571818181818184,
+            "prompt_per_second": 40.69702911687446,
+            "predicted_n": 15,
+            "predicted_ms": 1342.635,
+            "predicted_per_token_ms": 89.509,
+            "predicted_per_second": 11.172060910076082
+          },
+          "source": "",
+          "passed": true
+        },
+        {
+          "question": "When does East Gate open?",
+          "expected": "2 pm",
+          "avoid": "Saturday",
+          "answer": "East Gate opens on Sunday from 2 pm to 4 pm.",
+          "usage": {
+            "completion_tokens": 15,
+            "prompt_tokens": 64,
+            "total_tokens": 79
+          },
+          "timings": {
+            "prompt_n": 11,
+            "prompt_ms": 268.014,
+            "prompt_per_token_ms": 24.36490909090909,
+            "prompt_per_second": 41.042632101308136,
+            "predicted_n": 15,
+            "predicted_ms": 1601.504,
+            "predicted_per_token_ms": 106.76693333333333,
+            "predicted_per_second": 9.366195775970588
+          },
+          "source": "",
+          "passed": true
+        },
+        {
+          "question": "Can I donate at Pine Lodge?",
+          "expected": "Unknown",
+          "avoid": "yes",
+          "answer": "Unknown",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 65,
+            "total_tokens": 67
+          },
+          "timings": {
+            "prompt_n": 12,
+            "prompt_ms": 400.732,
+            "prompt_per_token_ms": 33.394333333333336,
+            "prompt_per_second": 29.945200283481228,
+            "predicted_n": 2,
+            "predicted_ms": 103.401,
+            "predicted_per_token_ms": 51.7005,
+            "predicted_per_second": 19.342172706260094
+          },
+          "source": "",
+          "passed": true
+        }
+      ],
+      "load_seconds": 0.408,
+      "score": {
+        "passed": 3,
+        "total": 3,
+        "percent": 100.0,
+        "basis": "requirements"
+      }
+    },
+    "preset": "Q4_K_M",
+    "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+    "source_bytes": 988097824,
+    "sha256": "0aa614fd3022115ca6a35a044e32c5053b669e332f9ab703bdffa09b5af4e7ab",
+    "knowledge": "",
+    "name": "My assistant",
+    "profile": "Answer briefly using only the facts. Say Unknown if the answer is missing. North Hall accepts clean blankets on Saturday from 9 am to noon. East Gate accepts jackets only on Sunday from 2 pm to 4 pm.",
+    "context": 1024,
+    "converter": "bc098c3cf0aac93e57e9bda9d95e2456acf88894",
+    "elapsed_seconds": 64.78
+  }
+}

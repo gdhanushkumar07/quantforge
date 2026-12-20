@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "freetier:GetAccountPlanState",
+        "billing:GetCredits",
+        "lambda:GetAccountSettings",
+        "servicequotas:ListServiceQuotas",
+        "servicequotas:ListServices",
+        "servicequotas:ListAWSDefaultServiceQuotas"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    }
+  ]
+}

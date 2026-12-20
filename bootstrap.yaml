@@ -1,0 +1,309 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: QuantForge single demo foundation. Use stack name qf-access in us-east-1.
+Rules:
+  Region:
+    Assertions:
+      - Assert: !Equals [!Ref 'AWS::Region', us-east-1]
+        AssertDescription: This demo requires us-east-1.
+Resources:
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      Tags:
+        - {Key: project, Value: quantforge}
+        - Key: demo
+          Value: !Select [4, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+      RepositoryPolicyText:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Condition:
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-*'
+      ImageTagMutability: IMMUTABLE
+      EncryptionConfiguration: {EncryptionType: AES256}
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"expire untagged","selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":1},"action":{"type":"expire"}}]}'
+  Records:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: pk, AttributeType: S}]
+      KeySchema: [{AttributeName: pk, KeyType: HASH}]
+  Files:
+    Type: AWS::S3::Bucket
+    Properties:
+      Tags:
+        - {Key: project, Value: quantforge}
+        - Key: demo
+          Value: !Select [4, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      LifecycleConfiguration:
+        Rules:
+          - Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  TLS:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Statement:
+          - Effect: Deny
+            Action: 's3:*'
+            Principal: '*'
+            Resource: [!GetAtt Files.Arn, !Sub '${Files.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+  Users:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      MfaConfiguration: 'OFF'
+  Operators:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: admins, UserPoolId: !Ref Users}
+  Client:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Users
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+
+  Gateway:
+    Type: AWS::ApiGatewayV2::Api
+    Properties: {Name: QuantForge, ProtocolType: HTTP}
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Gateway
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings: {ThrottlingRateLimit: 3, ThrottlingBurstLimit: 6}
+  Auth:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref Gateway
+      Name: Cognito
+      AuthorizerType: JWT
+      IdentitySource: ['$request.header.Authorization']
+      JwtConfiguration:
+        Audience: [!Ref Client]
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${Users}'
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Gateway
+      IntegrationType: AWS_PROXY
+      PayloadFormatVersion: '2.0'
+      IntegrationUri: !Sub 'arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Studio/invocations'
+  Home:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Gateway
+      RouteKey: 'GET /'
+      Target: !Sub 'integrations/${Integration}'
+  Styles:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Gateway
+      RouteKey: 'GET /style.css'
+      Target: !Sub 'integrations/${Integration}'
+  Script:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Gateway
+      RouteKey: 'GET /ui.js'
+      Target: !Sub 'integrations/${Integration}'
+  Live:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Gateway
+      RouteKey: 'GET /api/v1/health'
+      Target: !Sub 'integrations/${Integration}'
+  Private:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Gateway
+      RouteKey: 'ANY /api/v1/{proxy+}'
+      Target: !Sub 'integrations/${Integration}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref Auth
+  StudioLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Studio'
+      RetentionInDays: 1
+  StudioRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: Runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:aws:ssm:us-east-1:${AWS::AccountId}:parameter/quantforge/${AWS::StackName}/providers'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt StudioLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Records.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${Files.Arn}/artifacts/*'
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Build'
+                  - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Infer'
+  BuildLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Build'
+      RetentionInDays: 1
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: Runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt BuildLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Records.Arn
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${Files.Arn}/artifacts/*'
+  InferLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-Infer'
+      RetentionInDays: 1
+  InferRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: Runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt InferLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Records.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${Files.Arn}/artifacts/*'
+  DeployPermissions:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Users: [QuantForge-Deploy]
+      Description: Publish and remove one QuantForge application in us-east-1
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: cloudformation:DescribeStacks
+            Resource: !Ref AWS::StackId
+          - Effect: Allow
+            Action: [cloudformation:CreateStack, cloudformation:DeleteStack, cloudformation:DescribeStacks, cloudformation:UpdateStack]
+            Resource: !Sub
+              - 'arn:aws:cloudformation:us-east-1:${AWS::AccountId}:stack/qf-${Scope}-studio/*'
+              - Scope: !Select [4, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+          - Effect: Allow
+            Action: [ssm:PutParameter, ssm:DeleteParameter]
+            Resource: !Sub 'arn:aws:ssm:us-east-1:${AWS::AccountId}:parameter/quantforge/${AWS::StackName}/providers'
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: [!GetAtt StudioRole.Arn, !GetAtt BuildRole.Arn, !GetAtt InferRole.Arn]
+            Condition:
+              StringEquals: {iam:PassedToService: lambda.amazonaws.com}
+          - Effect: Allow
+            Action: [lambda:CreateFunction, lambda:GetFunction, lambda:GetFunctionConfiguration,
+                     lambda:UpdateFunctionCode, lambda:UpdateFunctionConfiguration,
+                     lambda:DeleteFunction, lambda:ListTags, lambda:TagResource, lambda:UntagResource,
+                     lambda:PutFunctionEventInvokeConfig, lambda:GetFunctionEventInvokeConfig,
+                     lambda:DeleteFunctionEventInvokeConfig]
+            Resource:
+              - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Studio'
+              - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Build'
+              - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Infer'
+              - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Build:$LATEST'
+              - !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Infer:$LATEST'
+          - Effect: Allow
+            Action: lambda:AddPermission
+            Resource: !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Studio'
+            Condition:
+              StringEquals: {lambda:Principal: apigateway.amazonaws.com}
+          - Effect: Allow
+            Action: [lambda:GetPolicy, lambda:RemovePermission]
+            Resource: !Sub 'arn:aws:lambda:us-east-1:${AWS::AccountId}:function:${AWS::StackName}-Studio'
+          - Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: '*'
+            Condition:
+              StringEquals: {aws:RequestedRegion: us-east-1}
+          - Effect: Allow
+            Action: [ecr:BatchCheckLayerAvailability, ecr:InitiateLayerUpload, ecr:UploadLayerPart,
+                     ecr:CompleteLayerUpload, ecr:PutImage, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer,
+                     ecr:DescribeImages, ecr:DescribeRepositories, ecr:GetRepositoryPolicy, ecr:SetRepositoryPolicy,
+                     ecr:ListImages, ecr:BatchDeleteImage, ecr:ListTagsForResource]
+            Resource: !GetAtt Images.Arn
+          - Effect: Allow
+            Action: [cognito-idp:AdminCreateUser, cognito-idp:AdminGetUser, cognito-idp:AdminAddUserToGroup]
+            Resource: !GetAtt Users.Arn
+          - Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+            Resource: !GetAtt Records.Arn
+            Condition:
+              ForAllValues:StringEquals: {dynamodb:LeadingKeys: [demo]}
+          - Effect: Allow
+            Action: [s3:GetBucketTagging, s3:ListBucket, s3:ListBucketMultipartUploads]
+            Resource: !GetAtt Files.Arn
+          - Effect: Allow
+            Action: [s3:AbortMultipartUpload, s3:DeleteObject]
+            Resource: !Sub '${Files.Arn}/artifacts/*'
+Outputs:
+  Scope:
+    Value: !Select [4, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+  Gateway: {Value: !Ref Gateway}
+  Client: {Value: !Ref Client}
+  StudioRole: {Value: !GetAtt StudioRole.Arn}
+  InferRole: {Value: !GetAtt InferRole.Arn}
+  BuildRole: {Value: !GetAtt BuildRole.Arn}
+  ImageRepository: {Value: !GetAtt Images.RepositoryUri}
+  StudioUrl: {Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.amazonaws.com'}
+  Pool: {Value: !Ref Users}
+  StateTable: {Value: !Ref Records}
+  Artifacts: {Value: !Ref Files}
