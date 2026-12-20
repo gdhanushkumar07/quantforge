@@ -1,11 +1,12 @@
 # Local preparation by default. No deployment or IAM writes.
 param([ValidateSet('Prepare','Login','Check','Logout')][string]$Action='Prepare')
 $ErrorActionPreference='Stop'
-Push-Location $PSScriptRoot
+$Root = Split-Path $PSScriptRoot -Parent
+Push-Location $Root
 try {
-    $aws=Join-Path $PSScriptRoot '.cache\aws-local\Amazon\AWSCLIV2\aws.exe'
+    $aws=Join-Path $Root '.cache\aws-local\Amazon\AWSCLIV2\aws.exe'
     if (!(Test-Path -LiteralPath $aws)) { $aws=(Get-Command aws.exe -CommandType Application).Source }
-    $python=Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+    $python=Join-Path $Root '.venv\Scripts\python.exe'
     $profileName='winter-demo'
     $region='us-east-1'
     if ($Action -eq 'Prepare') {
@@ -27,7 +28,7 @@ try {
     } else {
         $account=(Read-Host 'Expected AWS account ID from the console account menu (12 digits, local only)').Trim()
         if ($account -notmatch '^[0-9]{12}$') {throw 'Expected 12 digits'}
-        & $python cloud_ops.py check --profile $profileName --account $account
+        & $python scripts/cloud_ops.py check --profile $profileName --account $account
     }
     if ($LASTEXITCODE) {throw 'Check the preceding result. No deployment attempted.'}
 } finally {

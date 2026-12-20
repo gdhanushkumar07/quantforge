@@ -8,13 +8,17 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import tempfile
 import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from cost import estimate, price_hash
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+
+from cost import estimate, price_hash  # noqa: E402
 
 REGION = "us-east-1"
 CAP = 5
@@ -257,7 +261,7 @@ def deploy(session, account, approval):
         cf,
         r,
         "studio",
-        "template.yaml",
+        str(ROOT_DIR / "infra" / "template.yaml"),
         dict(
             Gateway=boot["Gateway"],
             Users=boot["Pool"],

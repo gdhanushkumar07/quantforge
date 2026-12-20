@@ -1,8 +1,12 @@
 """Run inside the worker image with only a pinned model directory mounted."""
 import json
 import sys
+from pathlib import Path
 
-from pipeline import ROOT, WINTER, build
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+
+from pipeline import ROOT, WINTER, build  # noqa: E402
 
 cases = [
     dict(question="Where can I leave blankets?", expected="North Hall", avoid="East Gate"),

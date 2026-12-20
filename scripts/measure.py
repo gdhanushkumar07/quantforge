@@ -1,8 +1,12 @@
 import json
+import sys
 import tempfile
 from pathlib import Path
 
-from pipeline import CAT, ROOT, WINTER, build
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+
+from pipeline import CAT, ROOT, WINTER, build  # noqa: E402
 
 for model in sorted(CAT):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
@@ -11,4 +15,4 @@ for model in sorted(CAT):
             Path(tmp) / "test",
             lambda x: print(x, flush=True) if x else None,
         )
-        Path(model.split("/")[0] + ".json").write_text(json.dumps(report, indent=2))
+        (ROOT_DIR / "config" / (model.split("/")[0] + ".json")).write_text(json.dumps(report, indent=2))

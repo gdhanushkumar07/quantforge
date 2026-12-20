@@ -1,10 +1,10 @@
 # Offline smoke test. Uses only cached models and a locally built Linux image.
 param([string]$Image = 'quantforge-worker:lowmem')
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    $prices = Get-Content -Raw prices.json | ConvertFrom-Json
-    $catalog = Get-Content -Raw catalog.json | ConvertFrom-Json
+    $prices = Get-Content -Raw config/prices.json | ConvertFrom-Json
+    $catalog = Get-Content -Raw config/catalog.json | ConvertFrom-Json
     $common = @('run','--pull=never','--rm','--network','none','--cpus=1',
                 '-e','QF_DATA=/tmp/forge','-e','AWS_LAMBDA_FUNCTION_NAME=local',
                 '--entrypoint','python','-i')

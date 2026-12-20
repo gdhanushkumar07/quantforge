@@ -8,9 +8,13 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from cloud_ops import CAP, RECEIPT, allowance, check, outputs, owned, push, save, session_for, tags
-from cost import price_hash
-from providers import PARAM
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+
+from cloud_ops import CAP, RECEIPT, allowance, check, outputs, owned, push, save, session_for, tags  # noqa: E402
+from cost import price_hash  # noqa: E402
+from providers import PARAM  # noqa: E402
 
 
 def release():
@@ -87,7 +91,7 @@ def release():
     print("Updating studio in place. Existing usage retained.", flush=True)
     cf.update_stack(
         StackName=r["studio"],
-        TemplateBody=Path("template.yaml").read_text(),
+        TemplateBody=(ROOT_DIR / "infra" / "template.yaml").read_text(),
         Parameters=params,
         Tags=tags(r),
     )

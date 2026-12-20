@@ -17,8 +17,8 @@ def test_lambda_memory_matches_pricing():
     import json
     from pathlib import Path
 
-    template = Path("template.yaml").read_text()
-    prices = json.loads(Path("prices.json").read_text())
+    template = Path("infra/template.yaml").read_text()
+    prices = json.loads(Path("config/prices.json").read_text())
     for role in ("Build", "Infer"):
         function = template.split(f"\n  {role}:\n")[1].split(f"\n  {role}Config:")[0]
         mb = prices[role.lower() + "_memory_mb"]

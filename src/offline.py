@@ -71,10 +71,12 @@ def runtime(path, ctx, check=lambda: None):
             return json.load(res)
 
     exe = "llama-server" + (".exe" if os.name == "nt" else "")
+    base_dir = Path(__file__).resolve().parent
+    root_dir = base_dir if (base_dir / "bin").exists() else base_dir.parent
     start = time.monotonic()
     proc = subprocess.Popen(
         [
-            shutil.which(exe) or str(Path("bin", exe).resolve()),
+            shutil.which(exe) or str((root_dir / "bin" / exe).resolve()),
             "-m",
             str(path),
             "-c",

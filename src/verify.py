@@ -1,6 +1,9 @@
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "native/gguf-py")
+BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR if (BASE_DIR / "native").exists() else BASE_DIR.parent
+sys.path.insert(0, str(ROOT_DIR / "native/gguf-py"))
 import gguf
 
 

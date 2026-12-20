@@ -4,7 +4,9 @@ COPY api.lock .
 RUN pip install --no-cache-dir -r api.lock awslambdaric==3.1.1
 ENV PYTHONDONTWRITEBYTECODE=1 HOME=/tmp HF_HOME=/tmp/hf
 FROM base AS api
-COPY *.py *.html *.js *.css HuggingFaceTB.json Qwen.json prices.json catalog.json /app/
+COPY src/*.py /app/
+COPY web/ /app/web/
+COPY config/HuggingFaceTB.json config/Qwen.json config/prices.json config/catalog.json /app/config/
 ENTRYPOINT ["python","-m","awslambdaric"]
 CMD ["app.handler"]
 FROM base AS compiler
@@ -18,7 +20,10 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 COPY --from=compiler /app/build/bin/llama-server /app/build/bin/llama-quantize bin/
 COPY native/gguf-py native/gguf-py
 COPY native/convert_hf_to_gguf.py native/
-COPY *.py *.html *.js *.css HuggingFaceTB.json Qwen.json prices.json catalog.json Apache.txt /app/
+COPY src/*.py /app/
+COPY web/ /app/web/
+COPY config/HuggingFaceTB.json config/Qwen.json config/prices.json config/catalog.json /app/config/
+COPY Apache.txt /app/
 ENTRYPOINT ["python","-m","awslambdaric"]
 CMD ["worker.handler"]
 

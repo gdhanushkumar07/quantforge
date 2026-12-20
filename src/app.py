@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -33,6 +34,8 @@ app = FastAPI(
 )
 handler = Mangum(app, lifespan="off")
 A = "/api/v1"
+BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR if (BASE_DIR / "web").exists() else BASE_DIR.parent
 
 
 @app.middleware("http")
@@ -100,17 +103,17 @@ async def documents(request: Request):
 
 @app.get("/")
 def page():
-    return FileResponse("index.html")
+    return FileResponse(ROOT_DIR / "web" / "index.html")
 
 
 @app.get("/ui.js")
 def script():
-    return FileResponse("ui.js", media_type="text/javascript")
+    return FileResponse(ROOT_DIR / "web" / "ui.js", media_type="text/javascript")
 
 
 @app.get("/style.css")
 def css():
-    return FileResponse("style.css", media_type="text/css")
+    return FileResponse(ROOT_DIR / "web" / "style.css", media_type="text/css")
 
 
 @app.get(A + "/health")

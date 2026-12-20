@@ -5,16 +5,19 @@ import time
 from pathlib import Path
 
 PROMPTS = 24
+BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR if (BASE_DIR / "config").exists() else BASE_DIR.parent
+PRICES = ROOT_DIR / "config" / "prices.json"
 
 
 def price_hash():
     return hashlib.sha256(
-        json.dumps(json.loads(Path("prices.json").read_text()), sort_keys=True).encode()
+        json.dumps(json.loads(PRICES.read_text()), sort_keys=True).encode()
     ).hexdigest()
 
 
 def estimate(host=True, reuse=False):
-    prices = json.loads(Path("prices.json").read_text())
+    prices = json.loads(PRICES.read_text())
     build = 0 if reuse else 1
     previews = (PROMPTS + 1) if host else 0
     units = dict(

@@ -12,7 +12,7 @@ Resources:
           MODE: local
           QF_DATA: /tmp/forge
     Metadata:
-      DockerContext: .
+      DockerContext: ..
       Dockerfile: Dockerfile
       DockerBuildTarget: api
       DockerTag: local

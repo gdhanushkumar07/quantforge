@@ -200,7 +200,7 @@ def test_foundation_scope_and_drift():
 def test_foundation_policy_and_routes():
     from pathlib import Path
 
-    foundation_template = Path("bootstrap.yaml").read_text()
+    foundation_template = Path("infra/bootstrap.yaml").read_text()
     deploy = foundation_template.split("  DeployPermissions:")[1].split("Outputs:")[0]
     assert "AWS::IAM::ManagedPolicy" in deploy
     assert "iam:PassRole" in deploy and "iam:PassedToService: lambda.amazonaws.com" in deploy
@@ -209,7 +209,7 @@ def test_foundation_policy_and_routes():
     assert deploy.count("Resource: '*'") == 1
     assert "RouteKey: 'ANY /api/v1/{proxy+}'" in foundation_template
     assert "AuthorizationType: JWT" in foundation_template
-    app_template = Path("template.yaml").read_text()
+    app_template = Path("infra/template.yaml").read_text()
     assert "AWS::IAM::" not in app_template
     assert app_template.count("Type: AWS::Lambda::Function") == 3
     for role in ["Studio", "Infer", "Build"]:

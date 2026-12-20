@@ -26,8 +26,8 @@ Use a fresh PowerShell window. Do not use the shell where SAM dummy credentials 
     & $aws login --profile winter-demo --region us-east-1
     $account = Read-Host 'Expected 12-digit account ID from your AWS console'
     $operator = @('--profile','winter-demo','--account',$account)
-    .venv\Scripts\python.exe cloud_ops.py inventory
-    .venv\Scripts\python.exe cloud_ops.py check @operator
+    .venv\Scripts\python.exe scripts\cloud_ops.py inventory
+    .venv\Scripts\python.exe scripts\cloud_ops.py check @operator
 
 The inventory is offline. The check calls STS GetCallerIdentity, Free Tier GetAccountPlanState, Billing GetCredits and Lambda GetAccountSettings. Permissions include freetier:GetAccountPlanState, billing:GetCredits and lambda:GetAccountSettings. The credit query uses this account only and the current month. Inspect the local output privately. An unknown individual credit list requires manual verification. The Free plan API must independently return ACTIVE, FREE, the expected account, USD balance and expiration. The tool requires at least $10 remaining and over 26 hours before expiry at initial preflight. These are project buffers for a short demo, not AWS requirements. Missing login support on a fresh install can be fixed with uv pip install awscrt==0.38.0.
 
@@ -35,7 +35,7 @@ The inventory is offline. The check calls STS GetCallerIdentity, Free Tier GetAc
 
 Stop here until the above checks are verified. No live deploy, registration, push, or cleanup was performed during development. Live use consumes credits. A Free plan is the protection against personal usage charges while it remains Free. Application estimates, expiration and budgets cannot enforce an AWS invoice limit.
 
-Review prices.json and cost.py against the listed official price pages, including the region, traffic, logs, storage, image sizes, control plane requests, authentication and cleanup. The estimate is a planning scenario, not a verified maximum. Do not approve if coverage or gross exposure is unknown. Correct any assumptions and rerun inventory. The SHA printed by inventory binds operator review to the exact price table. It does not verify prices by itself.
+Review config/prices.json and src/cost.py against the listed official price pages, including the region, traffic, logs, storage, image sizes, control plane requests, authentication and cleanup. The estimate is a planning scenario, not a verified maximum. Do not approve if coverage or gross exposure is unknown. Correct any assumptions and rerun inventory. The SHA printed by inventory binds operator review to the exact price table. It does not verify prices by itself.
 
 The proposed scope is two stacks, a private ECR repository, a private artifact bucket, one on-demand table, Cognito pool/client/admin group, HTTP API, three Lambda functions, execution roles and one-day logs. The grant is for a single invited volunteer. $5 internal project cap, 80% available for plans, one heavy operation at once, three conversions per user per UTC day, one 15-minute session with 24 turns and a warm-up, six download grants. The current illustrative reservation is about $1.77 per combined plan. Reservations are held for the whole demo, including failures. There is no automatic refund. The API can still receive traffic after the workload cutoff. The clock starts before the application stack creation, lasts 60 minutes and does not delete resources.
 
@@ -45,8 +45,8 @@ Open Docker Desktop with the Linux engine. Run these commands in the same PowerS
 
     docker version --format '{{.Server.Version}}'
     Test-Path .\native\convert_hf_to_gguf.py
-    sam validate --lint -t bootstrap.yaml
-    sam validate --lint -t template.yaml
+    sam validate --lint -t infra/bootstrap.yaml
+    sam validate --lint -t infra/template.yaml
 
 If the console only shows concurrency, ask AWS to confirm existing Lambda memory limits without a quota increase or upgrade. The standard Lambda maximum does not establish account eligibility. Do not use a trial deployment to test billing. Stop here if eligibility, prices or coverage are uncertain.
 
@@ -54,19 +54,19 @@ If the console only shows concurrency, ask AWS to confirm existing Lambda memory
 
 Use an authorized administrator console session. Keep root credentials out of the CLI. Do not give QuantForge-Deploy AdministratorAccess. Stop if qf-access or any qf-access-Studio, qf-access-Build or qf-access-Infer function already exists.
 
-1. In [CloudFormation in N. Virginia](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks), choose Create stack, With new resources (standard), Choose an existing template, Upload a template file. Choose D:\QuantForge\bootstrap.yaml. The console stores a template object in S3. Record its URL for cleanup. Upload and storage can consume credits.
+1. In [CloudFormation in N. Virginia](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks), choose Create stack, With new resources (standard), Choose an existing template, Upload a template file. Choose D:\QuantForge\infra\bootstrap.yaml. The console stores a template object in S3. Record its URL for cleanup. Upload and storage can consume credits.
 2. Set the stack name to exactly **qf-access**. Leave the optional service role blank. Keep rollback enabled. Review the resources and IAM permissions before acknowledging IAM creation. Submit only when ready to consume credits. Wait for CREATE_COMPLETE. On failure inspect Events, roll back, then remove the failed stack.
 3. The foundation creates private ECR and S3 storage, DynamoDB, log groups, Cognito, the HTTP API and routes, and three runtime roles. It automatically attaches a customer-managed policy to QuantForge-Deploy. Do not paste the YAML into IAM. Only the regional ECR token uses a wildcard resource in the deployment policy. Permission to push, change repository policy and remove images is limited to this repository. PassRole is limited to the three roles for Lambda. The deployer can run code with those roles and manage demo users and data. Treat this as privileged access.
 4. Return to the deployer PowerShell session. This command checks the foundation identity and outputs without testing writes.
 
-    .venv\Scripts\python.exe cloud_ops.py foundation @operator
+    .venv\Scripts\python.exe scripts\cloud_ops.py foundation @operator
 
 ### 3c. Publish once, consumes credits
 
 Only for an independently approved deployment with verified coverage and a cleanup window, use the reviewed digest locally. This command creates resources after a second interactive confirmation. It is not part of the check.
 
     $review = Read-Host 'Reviewed price table SHA-256'
-    .venv\Scripts\python.exe cloud_ops.py deploy @operator --approval "FREE-5USD-60MIN-$review"
+    .venv\Scripts\python.exe scripts\cloud_ops.py deploy @operator --approval "FREE-5USD-60MIN-$review"
 
 At the prompt, enter CREATE FREE DEMO only after reviewing the scope. Keep Docker Desktop running. The tool builds amd64 images locally, pushes with a temporary Docker config, passes immutable digests to CloudFormation and writes data/deployment.json. Keep this private receipt until cleanup. The new volunteer user has no email notification. Enter a unique temporary password only in the local terminal. If invitation failed after provisioning, inspect the receipt and use the invite command with --approval "invite-$scope" only after review. It never overwrites an existing grant.
 
@@ -83,11 +83,11 @@ Keep the page open during initial testing. The signed-in browser polls the API t
 Audit first, even after an interrupted creation. The following audit reads the receipt and checks stack identities and tags. It does not delete anything.
 
     $scope = (Get-Content -Raw data/deployment.json | ConvertFrom-Json).id
-    .venv\Scripts\python.exe cloud_ops.py audit @operator
+    .venv\Scripts\python.exe scripts\cloud_ops.py audit @operator
 
 Only with explicit authorization to erase this demo's data and resources, and after saving any needed files, run
 
-    .venv\Scripts\python.exe cloud_ops.py remove @operator --approval "remove-$scope"
+    .venv\Scripts\python.exe scripts\cloud_ops.py remove @operator --approval "remove-$scope"
 
 The tool checks account, region, stack ARNs, ownership tags and outputs, disables admission, waits for active deadlines, removes the application stack and clears dedicated model storage and images. A failed image push may leave only a foundation receipt. It archives the receipt after application cleanup. **The administrator must then delete qf-access** from the same regional CloudFormation console and wait for DELETE_COMPLETE. This removes the API, roles, deployment policy, demo user pool and storage. If you stopped after setup without pushing anything, delete only the empty foundation. Remove the exact uploaded CloudFormation template object from S3. Keep unrelated objects and any shared bucket. The demo clock does not delete resources. Recheck CloudFormation stack events, S3 buckets, ECR, Lambda, log groups, API Gateway, Cognito and DynamoDB. Verify Bills and Credits again after billing catches up. If interrupted, keep the receipt and inspect the exact stack before retrying. Manual recovery may be necessary for partial creation, drift or expired credentials. Never delete by prefix.
 
@@ -102,6 +102,6 @@ Cloud integration is tested with simulated service responses, Docker and SAM loc
 
 In an administrator session, update the existing qf-access stack with bootstrap.yaml if it predates provider support. Review IAM changes and stop if resources would be replaced. Keep your original deployment receipt outside Git.
 
-Run `.\provider-setup.ps1 -Provider gemini`. Only confirm free access for accounts with billing disabled. This stores encrypted settings under data for the current Windows user. Run `.venv\Scripts\python.exe provider_sync.py --upload` to test Gemini and write one Standard SecureString. This replaces the parameter with the complete locally configured set. Only Studio needs read access among the app functions. A new installation can use the same command after setup. Review the current estimates with cloud_ops.py inventory. For an approved one-hour update use `.venv\Scripts\python.exe release.py --approve "FREE-5USD-60MIN-$review"` with the reviewed price hash. The existing allowance stays in place. The app cannot enforce an AWS billing limit.
+Run `.\scripts\provider-setup.ps1 -Provider gemini`. Only confirm free access for accounts with billing disabled. This stores encrypted settings under data for the current Windows user. Run `.venv\Scripts\python.exe scripts\provider_sync.py --upload` to test Gemini and write one Standard SecureString. This replaces the parameter with the complete locally configured set. Only Studio needs read access among the app functions. A new installation can use the same command after setup. Review the current estimates with scripts/cloud_ops.py inventory. For an approved one-hour update use `.venv\Scripts\python.exe scripts\release.py --approve "FREE-5USD-60MIN-$review"` with the reviewed price hash. The existing allowance stays in place. The app cannot enforce an AWS billing limit.
 
 The removal command deletes the recorded provider parameter. Verify it is gone before removing qf-access. Revoke unneeded provider keys and remove their local encrypted copies separately.

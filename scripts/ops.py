@@ -4,9 +4,14 @@ import argparse
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
-from cost import estimate
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+
+from cost import estimate  # noqa: E402
 
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 

@@ -5,9 +5,13 @@ import json
 import sys
 from pathlib import Path
 
-from cloud_ops import RECEIPT, allowance, check, owned, session_for
-from providers import MODELS, PARAM, generate
-from state import now
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+
+from cloud_ops import RECEIPT, allowance, check, owned, session_for  # noqa: E402
+from providers import MODELS, PARAM, generate  # noqa: E402
+from state import now  # noqa: E402
 
 
 def credential(provider):

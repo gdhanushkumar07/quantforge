@@ -80,7 +80,11 @@ def route(f):
             if e.status_code != 422:
                 raise
             continue
-        evidence = json.loads(Path("HuggingFaceTB.json" if model == SMALL else "Qwen.json").read_text())[
+        base_dir = Path(__file__).resolve().parent
+        root_dir = base_dir if (base_dir / "config").exists() else base_dir.parent
+        evidence = json.loads(
+            (root_dir / "config" / ("HuggingFaceTB.json" if model == SMALL else "Qwen.json")).read_text()
+        )[
             "Q4_K_M"
         ]
         measured = sum(c["passed"] for c in evidence["checks"])

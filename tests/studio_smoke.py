@@ -1,9 +1,11 @@
 """Opt-in local CPU integration. Downloads the pinned Qwen source if missing."""
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 os.environ["MODE"] = "local"
 from fastapi.testclient import TestClient
 

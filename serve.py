@@ -1,12 +1,17 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import uvicorn
 
 if __name__ == "__main__":
+    root = Path(__file__).resolve().parent
+    src = root / "src"
+    sys.path.insert(0, str(src))
+    os.environ["PYTHONPATH"] = str(src) + os.pathsep + os.environ.get("PYTHONPATH", "")
     os.environ.update(MODE="local", ALLOW_AWS="false", PROJECT_CAP_USD="0")
-    worker = subprocess.Popen([sys.executable, "worker.py"])
+    worker = subprocess.Popen([sys.executable, str(src / "worker.py")])
     try:
         uvicorn.run(
             "app:app",
