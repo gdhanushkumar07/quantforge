@@ -29,9 +29,9 @@ CHECKS = [
 COMMIT = "bc098c3cf0aac93e57e9bda9d95e2456acf88894"
 
 
-def source(model, check):
-    m = CAT[model]
-    folder = ROOT / m["sha"]
+def source(model, check, manifest=None, root=ROOT):
+    m = manifest or CAT[model]
+    folder = root / m["sha"]
     folder.mkdir(exist_ok=True)
     if folder.is_symlink():
         raise ValueError()
@@ -128,7 +128,7 @@ def build(plan, dest, phase):
     def evaluate(p):
         rows = []
         with runtime(p, plan["context"], check) as (ask, load):
-            for question, want, avoid in CHECKS:
+            for question, want, avoid in [] if plan.get("cases") else CHECKS:
                 row = ask(WINTER, question)
                 a = row["answer"].lower().replace("p.m.", "pm")
                 rows.append(dict(question=question, passed=want in a and avoid not in a, **row))
@@ -146,10 +146,15 @@ def build(plan, dest, phase):
         report["score"] = score(plan, report)
         return report
 
-    phase("DOWNLOAD")
-    src = source(plan["model"], check)
     dest.mkdir(exist_ok=False)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
+        phase("DOWNLOAD")
+        src = source(
+            plan["model"],
+            check,
+            plan.get("source_manifest"),
+            Path(d) if plan.get("source_manifest") else ROOT,
+        )
         base = Path(d) / "base.gguf"
         phase("CONVERT")
         run(sys.executable, "native/convert_hf_to_gguf.py", src, "--outfile", base, "--outtype", "f16")
@@ -175,7 +180,7 @@ def build(plan, dest, phase):
                 baseline=baseline,
                 preset=preset,
                 model=plan["model"],
-                revision=CAT[plan["model"]]["sha"],
+                revision=plan["revision"],
                 source_bytes=(src / "model.safetensors").stat().st_size,
                 sha256=digest(result),
                 knowledge=plan.get("knowledge", ""),

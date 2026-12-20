@@ -82,9 +82,7 @@ def test_kill():
 
 
 def test_provider(monkeypatch):
-    for k, v in dict(
-        EXTERNAL_AI="cf", CF_FREE_VERIFIED="true", CF_DAILY="3", CF_KEY="test", CF_ACCOUNT="a" * 32
-    ).items():
+    for k, v in dict(GEMINI_FREE_VERIFIED="true", GEMINI_KEY="test").items():
         monkeypatch.setenv(k, v)
 
     def outage(url, **kwargs):
@@ -95,7 +93,7 @@ def test_provider(monkeypatch):
     monkeypatch.setattr(providers, "discovery", lambda q: {"models": []})
     r = post(
         "/agent/chat",
-        dict(provider="cf", consent=True, message="compact", profile="SECRET", knowledge="SECRET"),
+        dict(provider="gemini", consent=True, message="compact", knowledge="SECRET"),
     )
     assert r.status_code == 502
     assert c.get(app.A + "/usage").json()["tokens_reserved"] == 4200

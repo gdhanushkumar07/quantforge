@@ -2,15 +2,15 @@ import os
 import re
 import shutil
 
-import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from mangum import Mangum
 from pydantic import Field
 
+import providers
 from coach import explain, route
-from pipeline import CAT, ROOT
+from pipeline import ROOT
 from planner import Form, Input, recommend
 from state import (
     CLOUD,
@@ -199,57 +199,16 @@ def me(u=U):
 
 
 @app.get(A + "/hf/search")
-def search(q: str = "", tested: bool = True, u=U):
-    options = [
-        dict(
-            model=k,
-            revision=m["sha"],
-            params=m["params"],
-            license=m["license"],
-            task="text-generation",
-            weights=m["files"][
-                next(i for i, x in enumerate(m["files"]) if x["rfilename"] == "model.safetensors")
-            ]["size"],
-            support="Pinned catalog",
-        )
-        for k, m in sorted(CAT.items())
-        if q.lower() in k.lower() or q == "text-generation"
-    ]
-    if not tested and len(q) <= 80:
-        try:
-            r = httpx.get(
-                "https://huggingface.co/api/models",
-                params={"search": q, "pipeline_tag": "text-generation", "limit": 5},
-                timeout=3,
-                trust_env=False,
-            )
-            options.extend(
-                dict(model=x["id"], support="Unreviewed, inspection only")
-                for x in r.json()
-                if x["id"] not in CAT
-            )
-        except Exception:
-            return dict(models=options, warning="Hub unavailable")
-    return dict(models=options[:5])
+def search(q: str = "", u=U):
+    if not q.strip():
+        return dict(models=[])
+    require(len(q) <= 90, "Search term too long", 422)
+    return dict(models=providers.discovery(q))
 
 
 @app.get(A + "/hf/models/{org}/{name}")
 def inspect(org: str, name: str, u=U):
-    k = org + "/" + name
-    require(bool(re.fullmatch(r"[\w.-]+/[\w.-]+", k)) and ".." not in k, "Invalid repo", 422)
-    if k in CAT:
-        return CAT[k]
-    try:
-        x = httpx.get("https://huggingface.co/api/models/" + k, timeout=4, trust_env=False).json()
-        return dict(
-            model=x["id"],
-            revision=x["sha"],
-            task=x.get("pipeline_tag"),
-            license=x.get("cardData", {}).get("license"),
-            support="Unreviewed, build disabled",
-        )
-    except Exception:
-        require(False, "Hub unavailable", 503)
+    return providers.resolve(org + "/" + name)
 
 
 @app.post(A + "/recommendations")
@@ -274,59 +233,133 @@ def provider_list(u=U):
 
 
 @app.post(A + "/agent/chat")
+def chat(f: providers.Turn, request: Request, u=U):
+    text = f.message.strip()
+    require(text, "Enter a message.", 422)
+    if re.fullmatch(providers.HELLO, text, re.I):
+        return dict(reply="Hi! What would you like your model to do?")
+    if re.fullmatch(r"(yes |please )?(approve|stop|jobs|status|credits)", text, re.I):
+        return dict(reply="Use the workspace controls to confirm changes.")
+    require(f.consent, "Confirm sending this conversation to Gemini.", 422)
+    body = f.model_dump()
+    with transaction() as s:
+        gate(s)
+        key = intent(request, u, body, s)
+        if "id" in key:
+            require(key["id"] in s, "Conversation expired.", 409)
+            return s[key["id"]]
+        for old in rows(s, u, "conversation"):
+            if old["expires"] <= now():
+                del s[old["id"]]
+        prior = owned(s, f.previous, u, ["conversation", "plan"]) if f.previous else {}
+        if prior.get("kind") == "conversation":
+            require(prior["expires"] > now(), "Conversation expired. Start a new chat.", 409)
+        dialog = prior.get("dialog", [])[-6:]
+        context = {}
+        if prior.get("spec"):
+            previous = prior["spec"]
+            context["previous_plan"] = {
+                k: previous[k] for k in ("model", "cases", "presets", "host", "profile")
+            }
+        if prior.get("job"):
+            job = owned(s, prior["job"], u, ["build"])
+            context["scores"] = {
+                k: dict(before=v["baseline"].get("score"), after=v.get("score"))
+                for k, v in job.get("results", {}).items()
+            }
+    spec = providers.select(f, prior)
+    if spec:
+        return save_plan(request, u, body, spec, dialog=dialog)
+    creds = providers.configured().get("gemini")
+    require(creds, "Gemini is unavailable. No model selected.", 503)
+    remaining = providers.reserve("gemini", u, sha([u, request.headers["Idempotency-Key"]]))
+    dialog = dialog + [dict(user=text)]
+    brief = providers.advise(
+        dict(dialog=dialog, reference_attached=bool(f.knowledge), earlier=prior.get("brief"), **context),
+        creds,
+    )
+    ranking = []
+    if brief.query and brief.tests and brief.instructions.strip():
+        repo = re.search(r"(?<![\w./])(" + providers.REPO + r")(?![\w./])", text)
+        query = repo[1].rstrip(".") if repo else brief.query.split("/")[-1]
+        if (
+            not repo
+            and re.fullmatch(providers.REPO, brief.query)
+            and any(brief.query in msg.get("user", "") for msg in dialog)
+        ):
+            query = brief.query
+        if "/" not in query and re.search(
+            r"\b(coding|coder|python|javascript|programming)\b",
+            " ".join(t.get("user", "") for t in dialog),
+            re.I,
+        ):
+            query = "coder-0.5B"
+        ranking = providers.discovery(query)
+        if ranking and not re.fullmatch(providers.REPO, query):
+            limits = Form()
+            for msg in dialog:
+                if "user" in msg:
+                    limits.message = msg["user"]
+                    providers.device_limits(limits)
+            bits = {"Q4_K_M": 5.6, "Q5_K_M": 6.6, "Q8_0": 8.7}
+            for item in ranking:
+                item["estimated_bytes"] = sum(
+                    int(item.get("params", 0) * bits[q] / 8) + 10_000_000 for q in brief.presets
+                )
+            ranking = [item for item in ranking if item["estimated_bytes"] <= limits.disk * 1e9]
+            if not ranking:
+                brief.reply = "No candidate fits that disk limit. Could you use more space or try a smaller preset?"
+                brief.query = ""
+        if not ranking and brief.query:
+            brief.reply = "I couldn't find a compatible match. This worker supports small Apache-2.0 Llama and Qwen2 text models. Would you like to try a different search?"
+    elif brief.query:
+        brief.reply = "What is one question your model should answer, and what should it say?"
+    with transaction() as s:
+        gate(s)
+        key = intent(request, u, body, s)
+        if "id" in key:
+            require(key["id"] in s, "Conversation expired.", 409)
+            return s[key["id"]]
+        i = key["id"] = uid()
+        s[i] = dict(
+            id=i,
+            owner=u,
+            kind="conversation",
+            expires=now() + 1800,
+            dialog=dialog + [dict(assistant=brief.reply)],
+            brief=brief.model_dump(),
+            reply=brief.reply,
+            ranking=ranking,
+            remaining=remaining,
+        )
+        return s[i]
+
+
 @app.post(A + "/plans")
 def propose(f: Form, request: Request, u=U):
-    import providers
-
-    ai = request.url.path.endswith("/chat")
     body = f.model_dump()
-    info = {}
-    if ai:
-        if re.fullmatch(r"(yes |please )?(approve|stop|jobs|status|credits)", f.message.strip(), re.I):
-            return dict(reply="Use the owner controls below. No action taken.")
-        require(
-            f.consent and f.provider and f.message.strip() and not f.reuse,
-            "Choose Gemini or Cloudflare and confirm sending the request first.",
-            422,
-        )
-        prior = {}
+    manifest = None
+    if f.reuse:
         with transaction() as s:
-            key = intent(request, u, body, s)
-            if "id" in key:
-                return s[key["id"]]
-            if "answer" in key:
-                return key["answer"]
-            if f.previous:
-                prev = owned(s, f.previous, u, ["plan"])
-                prior = dict(
-                    model=prev["spec"]["model"],
-                    presets=prev["spec"]["presets"],
-                    goal=prev.get("goal", "")[:400],
-                )
-                if prev.get("job"):
-                    job = owned(s, prev["job"], u, ["build"])
-                    prior["scores"] = {
-                        k: dict(before=v["baseline"].get("score"), after=v.get("score"))
-                        for k, v in job.get("results", {}).items()
-                    }
-        creds = providers.configured().get(f.provider)
-        require(creds, "Selected provider is not configured. No other provider was called.", 503)
-        remaining = providers.reserve(f.provider, u, sha([u, request.headers["Idempotency-Key"]]))
-        hub = providers.discovery(f.message)
-        spec, info = providers.advise(f, hub["models"], prior, creds)
-        info.update(remaining=remaining, hub=hub)
-    else:
-        spec = route(f) if f.automatic else recommend(f)
+            job = owned(s, f.reuse, u, ["build"])
+            original = s[job["plan"]]["spec"]
+            manifest = original.get("source_manifest")
+    spec = route(f) if f.automatic and not f.reuse else recommend(f, manifest)
+    if f.reuse:
+        for field in ("profile", "knowledge", "cases", "minimum", "name", "context", "kv_bytes"):
+            spec[field] = original[field]
+    return save_plan(request, u, body, spec, f)
+
+
+def save_plan(request, u, body, spec, f=None, dialog=None):
     with transaction() as s:
         key = intent(request, u, body, s)
         if "id" in key:
+            require(key["id"] in s, "Conversation expired.", 409)
             return s[key["id"]]
-        if ai:
+        if dialog:
             gate(s)
-            if spec is None:
-                key["answer"] = info
-                return info
-        if f.reuse:
+        if f and f.reuse:
             job = owned(s, f.reuse, u, ["build"])
             require(
                 job["status"] == "SUCCEEDED"
@@ -356,11 +389,12 @@ def propose(f: Form, request: Request, u=U):
             status="PENDING",
             history=[],
             session="OFF",
-            mode=info.get("mode", "Manual plan"),
-            goal=f.message[:400] if ai else "",
-            reply=info.get("reply") or explain(spec),
-            hub=info.get("hub"),
-            remaining=info.get("remaining"),
+            mode="Gemini" if dialog else "Manual plan",
+            dialog=dialog or [],
+            goal=dialog[0]["user"][:400] if dialog else "",
+            reply="Review the checks and license before I fetch the weights."
+            if dialog
+            else explain(spec),
         )
         return s[i]
 

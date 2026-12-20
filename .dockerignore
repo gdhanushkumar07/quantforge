@@ -24,6 +24,3 @@
 !index.html
 !native/
 native/.git
-
-
-!winter-results.json

@@ -41,9 +41,7 @@ def test_manifest_drift():
 
 
 def test_provider_cannot_approve(monkeypatch):
-    for name, value in dict(
-        EXTERNAL_AI="cf", CF_DAILY="1", CF_KEY="dummy", CF_ACCOUNT="a" * 32, CF_FREE_VERIFIED="true"
-    ).items():
+    for name, value in dict(GEMINI_FREE_VERIFIED="true", GEMINI_KEY="test").items():
         monkeypatch.setenv(name, value)
     import httpx
 
@@ -54,13 +52,13 @@ def test_provider_cannot_approve(monkeypatch):
         return httpx.Response(
             200,
             request=httpx.Request("POST", "https://example.com"),
-            json={"result": {"response": '{"preset":"Q8_0","approve":true}'}},
+            json={"candidates": [{"content": {"parts": [{"text": '{"reply":"ok","approve":true}'}]}}]},
         )
 
     monkeypatch.setattr(httpx, "post", bad)
-    f = Form(message="compact", provider="cf", consent=True)
+    f = Form(message="compact", provider="gemini", consent=True)
     with pytest.raises(HTTPException):
-        advise(f, [], {}, configured()["cf"])
+        advise({}, configured()["gemini"])
     assert f.presets == ["Q4_K_M"]
     assert len(count) == 1
 

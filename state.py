@@ -152,7 +152,8 @@ def recover(s):
 
 def validate(p):
     require(
-        p["hash"] == sha(p["spec"]) and p["spec"]["manifest"] == sha(CAT[p["spec"]["model"]]),
+        p["hash"] == sha(p["spec"])
+        and p["spec"]["manifest"] == sha(p["spec"].get("source_manifest") or CAT[p["spec"]["model"]]),
         "Changed plan or source",
     )
 

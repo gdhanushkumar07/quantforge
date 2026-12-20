@@ -1,12 +1,11 @@
-# Winter drive desk
+# Winter Hacks demo
 
-A volunteer can take an older laptop to a collection point with unreliable Wi-Fi. The aim is to shrink a model without sending donors to the wrong place.
+Open **New chat**. A greeting starts a conversation. For a sample task, send this message.
 
-1. Select Gemini in builder chat and choose **Build a winter drive assistant**. Review the sample locations and opening hours under Settings.
-2. Open **Quality tests**. The blanket question requires "North Hall" and rejects "East Gate". Edit the facts and checks together if the location changes.
-3. Compare two compression levels. Review the model license, decide whether to include a hosted preview and approve the plan.
-4. Inspect both sets of answers, the file sizes and the decode speeds. Save the measurements as JSON. If the compressed version loses an answer, try higher precision. If both versions fail, review the reference or try another model.
-5. Download the GGUF and offline kit. Extract the ZIP beside the GGUF. With Python 3.12 and llama-server b5401 on your PATH, run `python offline.py`. The helper verifies the model checksum before opening a local chat.
-6. For an AWS preview, open **My models** and ask the same blanket question. Stop hosting when done and follow the [cleanup steps](CLOUD.md).
+> Help volunteers at a winter drive. Clean blankets go to North Hall. Jackets go to East Gate. Compare Q4 and Q5. Host the smallest version that passes.
 
-Only use synthetic facts for a public recording. Keep sign-in details, personal data and download links out of frame.
+Check the proposed questions and answers. Change them in chat if needed. Choose a result by number or click **Choose model**. Review the plan and license before approving. This step starts the AWS work and can consume credits.
+
+Open **Inspect answers** to compare each response before and after compression. If only the compressed model fails, try higher precision. If both miss, check the facts or try another model.
+
+Use **My models** to open a passing hosted model. To run offline, download both the GGUF and the kit, then follow the instructions in the ZIP. The kit carries your task instructions and reference text. Keep it private.

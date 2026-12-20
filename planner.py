@@ -39,7 +39,7 @@ class Form(Input):
     reuse: str = ""
     message: str = Field(default="", max_length=2000)
     consent: bool = False
-    provider: Literal["gemini", "cf", ""] = ""
+    provider: Literal["gemini", ""] = ""
     previous: str = Field(default="", max_length=40)
 
 
@@ -60,7 +60,7 @@ def device_limits(f):
     require(0 < f.ram <= 1024 and 0 < f.disk <= 10000, "Check the RAM and disk limits", 422)
 
 
-def recommend(f):
+def recommend(f, manifest=None):
     require(
         not (f.cases and (f.reuse or f.test_question)), "Run a new build for custom comparisons", 422
     )
@@ -95,11 +95,11 @@ def recommend(f):
     if "download only" in t:
         f.host = False
     require(
-        f.model in CAT and len(set(f.presets)) == len(f.presets),
+        (manifest or f.model in CAT) and len(set(f.presets)) == len(f.presets),
         "Select a reviewed model and distinct presets",
         422,
     )
-    m = CAT[f.model]
+    m = manifest or CAT[f.model]
     small = f.model == SMALL
     kv = 4 * (m.get("kv_heads", 30 * 3 if small else 24 * 2)) * 64 * f.context
     choices = []
@@ -128,6 +128,7 @@ def recommend(f):
         kv_bytes=kv,
         revision=m["sha"],
         manifest=sha(m),
+        **({"source_manifest": m} if manifest else {}),
         license="Apache-2.0",
         source_bytes=sum(x["size"] for x in m["files"]),
         usd=0 if not CLOUD else None,

@@ -1,7 +1,5 @@
 """Provider contract tests use synthetic responses. No remote calls."""
 
-import json
-
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -22,27 +20,12 @@ def planner(tmp_path, monkeypatch):
         "configured",
         lambda: {
             "gemini": {"key": "private-test-value", "free": True},
-            "cf": {"account": "a" * 32, "key": "private-test-value", "free": True},
         },
     )
-    monkeypatch.setattr(providers, "discovery", lambda _: {"models": [], "query": "instruct"})
     return dict(
-        automatic=True,
-        provider="gemini",
         consent=True,
-        message="Find a model for 300 MB disk, Q4 only. Download only.",
+        message="Our office is in Pune. Answer location questions.",
         knowledge="private attachment",
-        profile="private instructions",
-    )
-
-
-def answer():
-    return dict(
-        action="plan",
-        choices=[dict(model=SMALL, reason="Fits your disk")],
-        presets=["Q5_K_M"],
-        tests=[dict(question="Where?", expected="North Hall")],
-        reply="Check the location before publishing.",
     )
 
 
@@ -50,31 +33,41 @@ def send(plan, key="test-1"):
     return client.post("/api/v1/agent/chat", json=plan, headers={"Idempotency-Key": key})
 
 
-@pytest.mark.parametrize("provider", ["cf", "gemini"])
-def test_selected_provider_and_approval(planner, monkeypatch, provider):
+def test_greeting_and_selection(planner, monkeypatch):
+    from pipeline import CAT
+
     calls = []
 
-    def remote(url, **kwargs):
-        calls.append(url)
-        assert ("cloudflare.com" in url) == (provider == "cf")
-        assert "private" not in str(kwargs["json"])
-        obj = json.dumps(answer())
-        body = (
-            {"result": {"response": obj}}
-            if provider == "cf"
-            else {"candidates": [{"content": {"parts": [{"text": obj}]}}]}
+    def answer(provider, credentials, prompt):
+        assert "winter" not in prompt.lower() and "private attachment" not in prompt
+        calls.append(prompt)
+        if len(calls) == 1:
+            return {"reply": "What should it do?"}
+        assert "I need an assistant" in prompt
+        return dict(
+            reply="Try a small model",
+            instructions="Office is in Pune",
+            query="instruct",
+            tests=[dict(question="Where is the office?", expected="Pune")],
         )
-        return httpx.Response(200, json=body)
 
-    monkeypatch.setattr(httpx, "post", remote)
-    planner.update(provider=provider)
-    result = send(planner)
-    assert result.status_code == 200, result.text
-    data = result.json()
-    assert data["status"] == "PENDING" and data["spec"]["model"] == SMALL
-    assert data["spec"]["disk"] == 0.3 and data["spec"]["presets"] == ["Q4_K_M"]
-    assert not data["spec"]["host"] and data["spec"]["cases"][0]["expected"] == "North Hall"
-    assert send(planner).json()["id"] == data["id"] and len(calls) == 1
+    monkeypatch.setattr(providers, "generate", answer)
+    monkeypatch.setattr(providers, "discovery", lambda q: [dict(model="live/Small-Instruct")])
+    monkeypatch.setattr(providers, "resolve", lambda name: CAT[SMALL])
+    assert list(send({"message": "Hi!"}).json()) == ["reply"]
+    assert not calls
+    first = send(dict(message="I need an assistant", consent=True), "ask").json()
+    assert not first["ranking"]
+    planner.update(previous=first["id"])
+    result = send(planner, "find").json()
+    assert result["ranking"] and "spec" not in result
+    assert client.get("/api/v1/plans").json() == []
+    choice = dict(planner, previous=result["id"], message="first")
+    plan = send(choice, "select").json()
+    assert plan["status"] == "PENDING" and plan["spec"]["model"] == "live/Small-Instruct"
+    assert plan["spec"]["cases"][0]["expected"] == "Pune"
+    state.validate(plan)
+    assert send(choice, "select").json()["id"] == plan["id"] and len(calls) == 2
     assert client.get("/api/v1/jobs").json() == []
     assert "private-test-value" not in client.get("/api/v1/agent/providers").text
 
@@ -97,8 +90,60 @@ def test_no_implicit_permission_or_hallucinated_models(planner, monkeypatch):
     planner.update(consent=False)
     assert send(planner).status_code == 422
     planner.update(consent=True)
-    bad = answer()
-    bad["choices"][0]["model"] = "unreviewed/repo"
-    monkeypatch.setattr(providers, "generate", lambda *a: bad)
+    monkeypatch.setattr(providers, "generate", lambda *a: {"reply": "ok", "choices": ["unknown/repo"]})
     assert send(planner).status_code == 502
     assert client.get("/api/v1/jobs").json() == []
+
+
+def test_unsupplied_business_answer_removed(monkeypatch):
+    monkeypatch.setattr(
+        providers,
+        "generate",
+        lambda *args: dict(
+            reply="Check the shop hours",
+            query="instruct",
+            instructions="Only use supplied facts",
+            tests=[
+                dict(question="When do you open?", expected="10 am"),
+                dict(question="What about Sunday?", expected="closed"),
+            ],
+        ),
+    )
+    result = providers.advise({"dialog": [{"user": "We open at 10 am on weekdays."}]}, {})
+    assert [c.expected for c in result.tests] == ["10 am"]
+
+
+def test_unavailable_or_incompatible_hub_never_uses_catalog(monkeypatch):
+    monkeypatch.setattr(providers, "search", lambda term: None)
+    with pytest.raises(providers.HTTPException) as error:
+        providers.discovery("coding")
+    assert error.value.status_code == 503
+    monkeypatch.setattr(providers, "search", lambda term: [])
+    assert providers.discovery("unknown/repo") == []
+    row = dict(
+        id="example/Small-Instruct",
+        pipeline_tag="text-generation",
+        tags=["license:apache-2.0"],
+        safetensors={"total": 200000000},
+        config={"model_type": "llama"},
+    )
+    assert providers.compatible(row)
+    for change in [
+        dict(private=True),
+        dict(gated="auto"),
+        dict(tags=[]),
+        dict(safetensors={"total": 7000000000}),
+        dict(id="example/Small-Instruct-GGUF"),
+    ]:
+        assert not providers.compatible({**row, **change})
+
+
+def test_conversation_isolation(planner, monkeypatch):
+    monkeypatch.setattr(providers, "generate", lambda *args: {"reply": "Which task?"})
+    first = send(planner).json()
+    result = client.post(
+        "/api/v1/agent/chat",
+        json=dict(planner, previous=first["id"]),
+        headers={"Idempotency-Key": "another", "X-Demo-User": "guest"},
+    )
+    assert result.status_code == 404
