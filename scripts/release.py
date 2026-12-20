@@ -73,9 +73,13 @@ def release():
     save(r)
     images = push(s, r["pack_outputs"]["ImageRepository"], r, tag)
     stack = verify()
-    end = int(time.time()) + 3600
+    end = int(time.time()) + 7200
     updates = dict(
-        ApiImage=images["api"], WorkerImage=images["worker"], PriceHash=price_hash(), EndTime=str(end)
+        ApiImage=images["api"],
+        WorkerImage=images["worker"],
+        PriceHash=price_hash(),
+        EndTime=str(end),
+        Cap=str(CAP),
     )
     params = [
         dict(

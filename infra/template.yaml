@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Parameters:
   Enabled: {Type: String, AllowedValues: ['true', 'false'], Default: 'false'}
-  Cap: {Type: Number, MinValue: 0, MaxValue: 5, Default: 0}
+  Cap: {Type: Number, MinValue: 0, MaxValue: 25, Default: 0}
   EndTime: {Type: Number, Default: 0}
   PriceHash: {Type: String, Default: locked}
   ApiImage: {Type: String}

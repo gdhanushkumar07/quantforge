@@ -7,12 +7,12 @@
 <a href="#build" id="navBuild"><i data-i="chat"></i>Builder chat</a>
 <a href="#models" id="navModels"><i data-i="box"></i>My models</a>
 <div class="eyebrow">Recent builds</div><div id="recent"></div>
-<div class="bottom"><div class="identity"><b>Q</b><div><strong id="who">Local workspace</strong><small id="cost">Checking connection</small></div></div><button id="login" hidden>Sign in</button></div>
+<div class="bottom"><div class="identity"><b>Q</b><div><strong id="who">QuantForge</strong><small id="cost">Checking connection</small></div></div><button id="login" hidden>Sign in</button></div>
 </nav>
 <header><button id="menu" class="square"><i data-i="menu"></i><span class="sr">Menu</span></button><strong id="heading">Builder chat</strong><span id="mode">Connecting</span><button id="toggle" aria-label="Show or hide build workspace"><i data-i="panel"></i><span>Workspace</span></button></header>
 <main>
 <div id="feed"><div id="inner">
-<section id="welcome">
+<section id="welcome" hidden>
 <svg class="land" viewBox="0 0 500 172" role="img" aria-label="Snowy mountains and pines beneath the northern lights">
 <defs>
 <linearGradient id="sky" x2=".8" y2=".8"><stop stop-color="#343778"/><stop offset=".5" stop-color="#7262d6"/><stop offset="1" stop-color="#e5bfee"/></linearGradient>
@@ -48,7 +48,7 @@
 <div id="messages" aria-live="polite"></div>
 </div></div>
 <div id="bottom"><div id="error" role="alert" hidden></div>
-<form id="composer">
+<form id="composer" hidden>
 <div id="agentBar">
 <strong>Gemini</strong>
 <span id="quota" role="status"></span></div>
@@ -59,7 +59,7 @@
 <button type="button" id="art" hidden><i data-i="image"></i>Illustration</button>
 <button id="send" class="primary square" aria-label="Send message"><i data-i="up"></i></button>
 </div></form>
-<small id="note">Only an approved plan starts a build.</small></div>
+<small id="note" hidden>Only an approved plan starts a build.</small></div>
 </main>
 <aside id="work"><div class="flex"><strong>Build workspace</strong><button id="hide" class="square" aria-label="Close workspace"><i data-i="close"></i></button></div><div id="progress"></div><div id="details"></div></aside>
 <input hidden id="upload" type="file" accept=".pdf,.txt,.md">

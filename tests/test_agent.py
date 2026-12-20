@@ -255,3 +255,53 @@ def test_recover_chat_to_pending_plan(planner, monkeypatch, mode):
     assert p["spec"]["cases"][0]["expected"] == "Start"
     state.validate(p)
     assert len(calls) == 2 and client.get("/api/v1/jobs").json() == []
+
+
+@pytest.mark.parametrize(
+    "card_data,tags,expected_ok",
+    [
+        ({"license": "Apache-2.0"}, ["license:apache-2.0"], True),
+        ({"license": ["mit", "apache-2.0"]}, ["license:apache-2.0"], True),
+        ({}, ["license:apache-2.0"], True),
+        ({"license": "mit"}, ["license:apache-2.0"], False),
+    ],
+)
+def test_resolve_license_formats(monkeypatch, card_data, tags, expected_ok):
+    rev = "a" * 40
+    blob = "b" * 40
+    model_row = dict(
+        id="example/Small-Instruct",
+        sha=rev,
+        pipeline_tag="text-generation",
+        tags=tags,
+        safetensors={"total": 200_000_000},
+        config={"model_type": "llama"},
+        cardData=card_data,
+        siblings=[
+            {"rfilename": name, "size": 100, "blobId": blob}
+            for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "model.safetensors")
+        ],
+    )
+    config_row = dict(
+        architectures=["LlamaForCausalLM"],
+        num_hidden_layers=2,
+        num_key_value_heads=2,
+        num_attention_heads=4,
+        hidden_size=256,
+        vocab_size=32000,
+    )
+
+    def fake_get(url, **kwargs):
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json=config_row if url.endswith("config.json") else model_row,
+        )
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    if expected_ok:
+        assert providers.resolve("example/Small-Instruct")["license"] == "apache-2.0"
+    else:
+        with pytest.raises(providers.HTTPException) as err:
+            providers.resolve("example/Small-Instruct")
+        assert err.value.status_code == 422

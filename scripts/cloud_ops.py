@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 from cost import estimate, price_hash  # noqa: E402
 
 REGION = "us-east-1"
-CAP = 5
+CAP = 25
 RECEIPT = Path("data/deployment.json")
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 os.environ["AWS_IGNORE_CONFIGURED_ENDPOINT_URLS"] = "true"
@@ -44,7 +44,7 @@ def allowance(plan, account, until):
     check(expiry and expiry.timestamp() > until + 86400, "Plan expiry must allow cleanup time.")
     check(
         credits.get("unit") == "USD" and Decimal(str(credits.get("amount", 0))) >= CAP * 2,
-        "Need a verified Free plan balance of at least $10 for this $5 demo policy.",
+        f"Need a verified Free plan balance of at least ${CAP * 2} for this ${CAP} demo policy.",
     )
 
 

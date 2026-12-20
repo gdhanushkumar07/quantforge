@@ -415,12 +415,6 @@ def save_plan(request, u, body, spec, f=None, dialog=None, remaining=None):
                 and f.host
                 and len(f.presets) == 1
                 and f.presets[0] in job["results"]
-                and job["results"][f.presets[0]].get("score", {}).get("percent", 100)
-                >= (
-                    s[job["plan"]]["spec"]["minimum"]
-                    if job["results"][f.presets[0]].get("score", {}).get("basis") == "requirements"
-                    else 0
-                )
                 and s[job["plan"]]["spec"]["model"] == f.model,
                 "Invalid reuse",
             )
@@ -523,7 +517,7 @@ def approve(i: str, a: Approval, request: Request, u=U):
         )
         n = 0 if spec["reuse"] else len(spec["presets"])
         day = "daily" + u + str(now() // 86400)
-        require(s.get(day, 0) + n <= 3, "Daily build limit reached", 429)
+        require(s.get(day, 0) + n <= 12, "Daily build limit reached", 429)
         s[day] = s.get(day, 0) + n
         if CLOUD:
             require(
@@ -555,7 +549,12 @@ def approve(i: str, a: Approval, request: Request, u=U):
         r = enqueue(s, p, "warmup" if spec["reuse"] else "build")
         p.update(operation=r["id"], job=spec["reuse"] or r["id"], status="APPROVED", downloads=6)
         if spec["reuse"]:
-            p.update(session="STARTING", until=now() + 900, left=spec.get("prompts", 5))
+            p.update(
+                session="STARTING",
+                until=now() + 900,
+                left=spec.get("prompts", 5),
+                selected=spec["presets"][0],
+            )
     dispatch(r)
     return r
 

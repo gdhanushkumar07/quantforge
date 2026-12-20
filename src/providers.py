@@ -16,7 +16,7 @@ from state import CLOUD, aws, gate, now, require, transaction
 PARAM = "/quantforge/qf-access/providers"
 MODELS = {"gemini": "gemini-3.1-flash-lite"}
 NAMES = {"gemini": "Gemini"}
-LIMIT = 24
+LIMIT = 60
 
 
 def configured():
@@ -46,7 +46,7 @@ def generate(provider, credentials, prompt, *, planning=True):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0.2,
-            "maxOutputTokens": 1300,
+            "maxOutputTokens": 1800,
             "responseMimeType": "application/json",
             "thinkingConfig": {"thinkingLevel": "minimal"},
         },
@@ -251,11 +251,19 @@ def resolve(name):
             .json()
         )
         rev = row["sha"]
+        card_license = (row.get("cardData") or {}).get("license")
+        license_ok = (
+            card_license.lower() == "apache-2.0"
+            if isinstance(card_license, str)
+            else any(isinstance(x, str) and x.lower() == "apache-2.0" for x in card_license)
+            if isinstance(card_license, list)
+            else "license:apache-2.0" in row.get("tags", [])
+        )
         require(
             row["id"] == name
             and compatible(row)
             and re.fullmatch("[0-9a-f]{40}", rev)
-            and row["cardData"]["license"] == "apache-2.0",
+            and license_ok,
             "Unsupported model or license.",
             422,
         )
@@ -336,7 +344,7 @@ Always set action. For ordinary conversation, missing task details or unsupporte
 When candidates exist and the user delegates or proceeds, choose select and the best matching listed candidate. If a pending plan already exists, use workspace to review it. When prepare_requested is true, produce a complete prepare task from the user's goal, correcting previous assistant mistakes. When a term or acronym has several plausible meanings, ask one concise clarifying question before recommending. Ask for missing facts when needed. Do not assume device limits. Explain unsupported requests honestly.
 For explicit selection from candidates, set action to select and include selection (the listed one-based number), name the choice in reply and request review. Include host only for an explicit delivery change. For existing builds use action to show the appropriate control. Approval and execution require the user's controls.
 For a clear new or revised task include reply, task, query, name, instructions, tests, presets and host. Explain relevant tradeoffs without inventing benchmarks. The worker supports Apache-2.0 Llama and Qwen2 text instruction models of 100M to 500M parameters. Use a short relevant public Hugging Face search keyword or the user's explicit repo ID. Never put private data in query.
-For general skills, technical tasks, parsing, code, translation and math set task to general. Design 1 to 3 self-contained objective tests with actual sample inputs in the questions and a short exact output phrase for each. Never ask about absent sample text. Do not reveal the expected answer in the question. For user-specific facts set task to facts and copy the shortest distinctive expected phrase verbatim from the user. Never invent policies or facts. Include supplied facts in instructions. Attached document contents are unavailable to you.
+For general skills, technical tasks, parsing, code, translation and math set task to general. Design 1 to 3 self-contained objective tests with actual sample inputs in the questions and a short exact expected keyword or 1 to 3 word phrase (not a full sentence) for each. Never ask about absent sample text. Do not reveal the expected answer in the question. For user-specific facts set task to facts and copy the shortest distinctive expected phrase verbatim from the user. Never invent policies or facts. Include supplied facts in instructions. Attached document contents are unavailable to you.
 Character limits: question 160, expected and avoid 80, name 60, instructions 800, query 90. Use Q4_K_M for space, Q5_K_M for balance or Q8_0 for fidelity. Only compare two distinct presets if requested. Host only on explicit request. Preserve prior requirements unless revised. Omit unused fields.
 Conversation data follows:
 """

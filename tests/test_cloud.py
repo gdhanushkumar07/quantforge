@@ -18,7 +18,7 @@ def free():
         accountId="123456789012",
         accountPlanType="FREE",
         accountPlanStatus="ACTIVE",
-        accountPlanRemainingCredits={"amount": 20, "unit": "USD"},
+        accountPlanRemainingCredits={"amount": 100, "unit": "USD"},
         accountPlanExpirationDate=datetime.now(timezone.utc) + timedelta(days=5),
     )
 
@@ -162,6 +162,28 @@ def test_cloud_dispatch_and_quality_gate(tmp_path, monkeypatch, passes):
     assert current["reserved_micro"] > 0
     if not passes:
         assert not backend.events and current["session"] == "BLOCKED"
+        # Explicit user deployment of an already-built preset is allowed after inspecting metrics.
+        spec = current["spec"]
+        rehost = post(
+            "/plans",
+            dict(
+                model=spec["model"],
+                profile=spec["profile"],
+                context=spec["context"],
+                knowledge=spec["knowledge"],
+                name=spec["name"],
+                minimum=spec["minimum"],
+                ram=spec["ram"],
+                disk=spec["disk"],
+                host=True,
+                reuse=current["job"],
+                presets=["Q4_K_M"],
+            ),
+        )
+        post("/plans/" + rehost["id"] + "/approve", dict(hash=rehost["hash"], accept_license=True))
+        run("Infer")
+        ready = client.get(app.A + "/deployments/" + rehost["id"]).json()
+        assert ready["session"] == "READY" and ready["selected"] == "Q4_K_M"
         return
     run("Infer")
     assert client.get(app.A + route).json()["session"] == "READY"

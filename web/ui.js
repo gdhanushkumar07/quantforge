@@ -5,17 +5,52 @@ function icon(el,k){el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="c
 document.querySelectorAll('[data-i]').forEach(i=>icon(i,i.dataset.i))
 const base=()=>({knowledge:''})
 let previous='',generation=0
-let config={},token='',draft=base(),plan,job,plans=[],page='build',timer,version=0,art=false,urls=[],seen='',busy=false
+let config={},token='',draft=base(),plan,job,plans=[],page='build',timer,version=0,art=false,urls=[],seen='',busy=false,lastConv=null
 const small=()=>matchMedia('(max-width:760px)').matches, workspace=on=>document.body.classList.toggle('compact',!on)
 function node(parent,tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
-function fail(e){txt('error',e.message);$('error').hidden=false}
+function fail(e){if(e.status===401&&!ready)return;txt('error',e.message);$('error').hidden=false}
 function bind(id,fn){let b=typeof id==='string'?$(id):id;b.onclick=async ev=>{ev.preventDefault();$('error').hidden=true;b.disabled=true;try{await fn(ev)}catch(e){fail(e)}finally{b.disabled=false}}}
 function action(el,label,fn,cls='outline'){const b=node(el,'button',label,cls);bind(b,fn);return b}
 function tile(parent,title){const d=node(parent,'div','','tile');node(d,'strong',title);return d}
+let ready=false
+const sessionKey=()=>'quantforge.access.'+config.client
+function session(value){
+ token=value
+ try{
+ if(value)sessionStorage.setItem(sessionKey(),value)
+ else sessionStorage.removeItem(sessionKey())
+ }catch{}
+}
+function navigation(enabled){
+ for(const id of ['fresh','navBuild','navModels','toggle'])$(id).hidden=!enabled
+ $('note').hidden=!enabled
+}
+function signedOut(expired=false){
+ session('');ready=false;version++;generation++;clearTimeout(timer)
+ plan=job=null;plans=[];previous='';draft=base();page='build';lastConv=null
+ clear();workspace(false);navigation(false)
+ for(const id of ['progress','details','recent','attachments'])$(id).replaceChildren()
+ $('prompt').value='';$('composer').hidden=true;$('send').disabled=true
+ $('error').hidden=true;$('login').hidden=false;txt('login','Sign in')
+ txt('heading','QuantForge');txt('who','AWS workspace');txt('cost','Signed out')
+ line(expired?'Your session expired. Sign in again to continue.':'Sign in to open your workspace and chat with Gemini.')
+ action($('messages'),'Sign in',()=>$('login').click(),'primary')
+}
 async function api(path,body){
+ const access=token
+ if(path!=='health'&&config.mode==='AWS'&&!access)throw Error('Sign in to continue.')
+
  const file=body instanceof File
- const r=await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers:{'Content-Type':file?'application/octet-stream':'application/json','Idempotency-Key':crypto.randomUUID(),Authorization:'Bearer '+token},body:file?body:JSON.stringify(body)})
- if(!r.ok){let x=await r.json().catch(()=>({}));throw Error(x.detail||x.message||'Request failed. Try again.')}
+ const r=await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':file?'application/octet-stream':'application/json'}:{}),'Idempotency-Key':crypto.randomUUID(),...(access&&path!=='health'?{Authorization:'Bearer '+access}:{})},...(body?{body:file?body:JSON.stringify(body)}:{})})
+ if(path!=='health'&&access!==token)throw Error('Session changed.')
+ if(r.status===401&&config.mode==='AWS'&&path!=='health'){
+ signedOut(true)
+ throw Object.assign(Error('Please sign in again.'),{status:401})
+ }
+ if(!r.ok){
+ const x=await r.json().catch(()=>({}))
+ throw Object.assign(Error(x.detail||x.message||'Request failed. Try again.'),{status:r.status})
+ }
  return r.headers.get('content-type')?.includes('json')?r.json():r.blob()
 }
 function end(){requestAnimationFrame(()=>$('feed').scrollTop=$('feed').scrollHeight)}
@@ -35,11 +70,26 @@ function tags(){
  if(page!=='build')return
  if(draft.knowledge)action(d,'Reference attached ×',()=>{draft.knowledge='';tags()})
 }
+function liveStatus(p){return p.until&&p.until*1000<Date.now()?'STOPPED':p.session}
+function dedupedPlans(list){
+ const out=[],seenJobs=new Set()
+ for(const p of list){
+  if(p.job){if(seenJobs.has(p.job))continue;seenJobs.add(p.job)}
+  out.push(p)
+ }
+ return out
+}
 async function recent(){
  plans=await api('plans')
  const el=$('recent');el.replaceChildren()
- for(const p of plans.filter(p=>p.job||p.status==='PENDING'&&p.spec.expires>Date.now()/1000)){
- const b=action(el,p.spec.name||p.spec.model.split('/')[1],()=>navigate('build/'+p.id),'');b.title=p.spec.model+' · '+p.status
+ const list=dedupedPlans(plans).filter(p=>p.job||p.status==='PENDING'&&p.spec.expires>Date.now()/1000)
+ for(const p of list){
+  const st=liveStatus(p),live=['READY','GENERATING','STARTING'].includes(st)
+  const target=(live?'chat/':'build/')+p.id
+  const b=action(el,'',()=>navigate(target),p.id===plan?.id?'active':'')
+  node(b,'span',p.spec.name||p.spec.model.split('/')[1])
+  node(b,'small',live?'Live · '+(p.selected||p.spec.presets[0]):p.job?(st==='STOPPED'?'Stopped · '+(p.selected||p.spec.presets[0]):'Built · '+p.spec.presets.join(' + ')):'Pending review',live?'live':'')
+  b.title=p.spec.model+' · '+(p.job?st:p.status)
  }
  if(!el.children.length)node(el,'small','Your builds will appear here.')
 }
@@ -57,7 +107,11 @@ function stages(){
  })
 }
 function side(){
- stages()
+ const title=document.querySelector('#work strong')
+ if(title)title.textContent=page==='chat'?'Hosted model':'Build workspace'
+ $('progress').hidden=page==='chat'
+ if(page!=='chat')stages()
+ else $('progress').replaceChildren()
  const d=$('details');d.replaceChildren()
  if(!plan)return
  const s=plan.spec
@@ -97,6 +151,15 @@ function speed(m){
  if(!times.length)return 'unmeasured'
  return (1000*times.reduce((n,t)=>n+t.predicted_n,0)/times.reduce((n,t)=>n+t.predicted_ms,0)).toFixed(1)+' tokens/s'
 }
+function promptSpeed(m){
+ const rows=m.tests?.length?m.tests:m.checks
+ const times=rows.map(x=>x.timings).filter(x=>x?.prompt_ms>0&&x.prompt_n>0)
+ if(!times.length)return 'unmeasured'
+ return (1000*times.reduce((n,t)=>n+t.prompt_n,0)/times.reduce((n,t)=>n+t.prompt_ms,0)).toFixed(1)+' tokens/s'
+}
+function sameAsBase(base,cur){
+ return (base?.answer||'').trim().toLowerCase()===(cur?.answer||'').trim().toLowerCase()
+}
 function score(m){return m.score?m.score.passed+'/'+m.score.total+' · '+m.score.percent+'%':m.checks.filter(x=>x.passed).length+'/3'}
 async function download(m,extension){
  const data=await api('jobs/'+job.id+'/download-url',{preset:m.preset,extension})
@@ -115,22 +178,28 @@ function summary(d){
  action(t,'Stop hosting',async()=>{await api('deployments/'+plan.id+'/stop',{});await refresh(plan.id)})
  }else if(plan.session==='STARTING')node(t,'p','Loading and verifying model…')
  if(plan.inference)node(t,'small','Verified '+plan.inference.verified_sha256.slice(0,14)+'… · '+plan.inference.load_seconds+'s load')
- for(const m of Object.values(job.results)){
- const box=tile(d,m.preset+' · '+mb(m.bytes))
- node(box,'p',mb(m.baseline.bytes)+' F16 → '+mb(m.bytes)+' '+m.preset)
- node(box,'small',mb(m.saved)+' saved · '+(100*m.saved/m.baseline.bytes).toFixed(1)+'% smaller')
+ const activePreset=plan.selected||s.presets[0]
+ const ordered=Object.values(job.results).sort((a,b)=>(b.preset===activePreset)-(a.preset===activePreset)||a.bytes-b.bytes)
+ for(const m of ordered){
+ const isLive=plan.session==='READY'&&m.preset===activePreset
+ const box=tile(d,m.preset+' · '+mb(m.bytes)+(isLive?' · LIVE':''))
+ node(box,'p',(m.source_bytes?mb(m.source_bytes)+' source → ':'')+mb(m.baseline.bytes)+' F16 → '+mb(m.bytes)+' '+m.preset)
+ node(box,'small',mb(m.saved)+' saved · '+(100*m.saved/m.baseline.bytes).toFixed(1)+'% smaller · '+(m.baseline.bytes/m.bytes).toFixed(2)+'× compression')
  node(box,'p',m.score?.basis==='requirements'?'Your requirements':'Example checks')
  node(box,'div',score(m.baseline)+' → '+score(m),'stat')
  node(box,'small','F16 → compressed · phrase checks')
  node(box,'p','Decode speed · '+speed(m.baseline)+' → '+speed(m))
+ node(box,'small','Prompt speed · '+promptSpeed(m.baseline)+' → '+promptSpeed(m))
  node(box,'small','Load · '+m.baseline.load_seconds+'s → '+m.load_seconds+'s')
- node(box,'p','Measured after '+m.elapsed_seconds+'s from build start · '+m.layout.tensors+' tensors')
+ node(box,'p','Measured in '+m.elapsed_seconds+'s · '+m.layout.tensors+' tensors')
+ if(m.layout?.types?.length)node(box,'small','Tensor types: '+m.layout.types.join(', '))
  action(box,'Save measurements',()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(m,null,2)],{type:'application/json'}));a.href=url;a.download=m.preset+'-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)})
  const original=m.baseline.tests||[],current=m.tests||[]
  if(current.length){
  const lost=current.filter((x,i)=>!x.passed&&original[i]?.passed).length
  const fixed=current.filter((x,i)=>x.passed&&!original[i]?.passed).length
- node(box,'p',lost+' regressions · '+fixed+' improvements',lost?'bad':'good')
+ const matched=current.filter((x,i)=>sameAsBase(original[i],x)).length
+ node(box,'p',lost+' regressions · '+fixed+' improvements · '+matched+'/'+current.length+' exact F16 match',lost?'bad':'good')
  }
  const view=node(box,'details');node(view,'summary','Inspect answers')
  const rows=x=>x.tests?.length?x.tests:x.custom?[x.custom]:x.checks
@@ -140,13 +209,16 @@ function summary(d){
  for(const [label,r] of [['F16',rows(m.baseline)[i]],[m.preset,x]])node(view,'p',label+' · '+(r.passed?'Pass':'Miss')+' — '+r.answer,r.passed?'good':'bad')
  if(!x.passed&&x.expected){
  const base=rows(m.baseline)[i]
- node(view,'small',base.passed?'Lost after compression. Compare a higher precision.':m.knowledge&&!x.source?'No passage matched. Add a reference with the question’s keywords.':'Both versions missed. Check the source, instructions and expected phrase.')
+ node(view,'small',base.passed?'Lost after compression. Compare a higher precision.':sameAsBase(base,x)?'Identical to F16 output — wording differs from expected phrase, not quantization loss.':m.knowledge&&!x.source?'No passage matched. Add a reference with the question’s keywords.':'Both versions missed. Check the source, instructions and expected phrase.')
  }
  if(x.source)node(view,'small',x.source)
  })
  node(view,'small','SHA-256 '+m.sha256)
- action(box,'Get GGUF',()=>download(m,'gguf'));action(box,'Offline kit',()=>download(m,'zip'))
- if(['STOPPED','OFF'].includes(plan.session)&&(m.score?.basis!=='requirements'||m.score.percent>=s.minimum))action(box,'Propose hosting',()=>reuse(m))
+ action(box,'Download model',()=>download(m,'gguf'));action(box,'Offline kit',()=>download(m,'zip'))
+ if(['STOPPED','OFF'].includes(plan.session)){
+  node(box,'small','Choose next step: deploy on AWS to chat, or download above.')
+  action(box,'Deploy on AWS',()=>reuse(m),'primary wide')
+ }
  }
 }
 async function reuse(m){
@@ -155,33 +227,64 @@ async function reuse(m){
  showPlan(result)
 }
 function feedback(){
- const rows=Object.values(job.results)
+ const rows=Object.values(job.results).sort((a,b)=>a.bytes-b.bytes)
  const gated=rows[0].score?.basis==='requirements',target=plan.spec.minimum||100
- const good=rows.filter(m=>m.score?.percent>=target).sort((a,b)=>a.bytes-b.bytes)
- let text=gated?(good.length?'Smallest preset meeting your '+target+'% target: '+good[0].preset+'.':rows[0].baseline.score.percent<target?'The original missed your target too. Check the reference passages, refine the instructions or try a different base model.':'The original passed, but compression lost required answers. Try higher precision.'):'These are three example checks. Add your own to measure your task.'
- const box=line(text+' Open the workspace to compare actual answers and export the files.')
- if(gated&&!good.length){
- const baseFailed=rows[0].baseline.score.percent<target
- action(box,'Review failed checks',()=>command('Use the prior scores to suggest changes. Preserve my original task and tests.'))
+ const good=rows.filter(m=>m.score?.percent>=target)
+ const best=good[0]||rows[0]
+ const lines=rows.map(m=>m.preset+': '+mb(m.bytes)+' ('+(100*m.saved/m.baseline.bytes).toFixed(1)+'% smaller) · score '+score(m.baseline)+' → '+score(m)+' · decode '+speed(m)+' · load '+m.load_seconds+'s')
+ let text=lines.join('\n')+'\n\n'
+ text+=gated?(good.length?'Smallest preset meeting your '+target+'% target: '+best.preset+'.':rows[0].baseline.score.percent<target?'Both F16 and compressed scored '+score(rows[0])+' (below your '+target+'% target). You can still deploy or download below, or adjust your checks.':'Compression lost required answers compared to F16. Try higher precision, or choose an option below.'):'These are three example checks. Add your own to measure your task.'
+ const box=line(text)
+ if(plan.session==='READY'){
+  action(box,'Chat with your model',()=>navigate('chat/'+plan.id),'primary')
+  action(box,'Download '+best.preset,()=>download(best,'gguf'),'outline')
+  return
  }
- if(plan.session==='READY')action(box,'Chat with your model',()=>navigate('chat/'+plan.id),'primary')
+ if(['STOPPED','OFF'].includes(plan.session)){
+  node(box,'strong','What would you like to do with '+best.preset+'?')
+  const choices=node(box,'div','','flex')
+  action(choices,'Deploy on AWS ('+best.preset+')',()=>reuse(best),'primary')
+  action(choices,'Download model ('+best.preset+')',()=>download(best,'gguf'),'outline')
+  const others=rows.filter(m=>m.preset!==best.preset)
+  for(const other of others){
+   const row=node(box,'div','','flex')
+   node(row,'small',other.preset+':')
+   action(row,'Deploy on AWS',()=>reuse(other),'outline')
+   action(row,'Download',()=>download(other,'gguf'),'outline')
+  }
+  action(box,'Offline kit (ZIP)',()=>download(best,'zip'),'outline')
+ }
+ if(gated&&!good.length){
+  action(box,'Review failed checks',()=>command('Use the prior scores to suggest changes. Preserve my original task and tests.'))
+ }
 }
 function transcript(){
  clear()
- node($('messages'),'h2',plan.spec.name||'Chat with your model')
- node($('messages'),'small',plan.spec.model+' · '+(plan.selected||plan.spec.presets[0])+' · '+plan.session)
- if(!plan.history.length)line('Ask a question using your saved instructions and reference, or select Illustration to design a vector scene.')
+ const name=plan.spec.name||'Chat with your model'
+ const preset=plan.selected||plan.spec.presets[0]
+ txt('heading','Model chat · '+name)
+ node($('messages'),'h2',name)
+ node($('messages'),'small',plan.spec.model+' · '+preset+' · '+plan.session+(plan.session==='READY'?' · '+plan.left+' prompts left':''))
+ const info=tile($('messages'),'Model role & quick test prompts')
+ node(info,'small',plan.spec.profile)
+ if(plan.spec.cases?.length&&plan.session==='READY'){
+  const row=node(info,'div','','chips')
+  for(const c of plan.spec.cases){
+   action(row,'Try: '+c.question.slice(0,55)+(c.question.length>55?'…':''),()=>{if(busy)return;$('prompt').value=c.question;$('composer').requestSubmit()},'outline')
+  }
+ }
+ if(!plan.history.length)line('Type a prompt matching this model’s role above (or click a sample prompt), or select Illustration to design a vector scene.')
  for(const m of plan.history){
  const row=line(m.content,m.role==='user')
  if(m.source){const src=node(row,'details');node(src,'summary','Retrieved passages');node(src,'p',m.source)}
  if(m.art){const a=fileLink(row,new Blob([m.art],{type:'image/svg+xml'}),'illustration.svg','Save SVG');const img=node(row,'img');img.alt=m.content;img.src=a.href}
  }
  if(plan.session==='GENERATING')line('Generating…')
- if(plan.session==='STOPPED')line('Hosting has stopped. Your downloads are still available in the workspace.')
+ if(plan.session==='STOPPED')line('Hosting has stopped. Your downloads are still available in the right panel.')
  $('send').disabled=plan.session!=='READY'||!plan.left
  if(plan.session==='STOPPED'&&job?.results){
- const chosen=job.results[plan.selected||plan.spec.presets[0]]
- if(chosen)action($('messages'),'Propose hosting again',()=>reuse(chosen),'outline')
+ const chosen=job.results[preset]
+ if(chosen)action($('messages'),'Deploy on AWS again',()=>reuse(chosen),'primary')
  }
 }
 async function refresh(id,restore=false){
@@ -190,10 +293,15 @@ async function refresh(id,restore=false){
  if(v!==version)return
  plan=p;job=j
  if(restore){previous=p.id;draft.knowledge=p.spec.knowledge;tags()}
+ if(page==='build'&&p.spec.reuse&&p.session==='READY'&&seen!==p.id+'READY'){
+  seen=p.id+'READY'
+  recent().catch(fail)
+  return navigate('chat/'+p.id)
+ }
  side()
  if(page==='chat')transcript()
- else if(job?.results&&seen!==p.id+p.session){if(p.session!=='STARTING'&&p.session!=='GENERATING')feedback();seen=p.id+p.session}
- else if(job&&['FAILED','CANCELLED','TIMED_OUT'].includes(job.status)&&seen!==job.id){line('Build '+job.status.toLowerCase()+' at '+job.phase+'. '+(job.error||''));seen=job.id}
+ else if(job?.results&&seen!==p.id+p.session){if(p.session!=='STARTING'&&p.session!=='GENERATING'){feedback();recent().catch(fail)}seen=p.id+p.session}
+ else if(job&&['FAILED','CANCELLED','TIMED_OUT'].includes(job.status)&&seen!==job.id){line('Build '+job.status.toLowerCase()+' at '+job.phase+'. '+(job.error||''));seen=job.id;recent().catch(fail)}
  if(['RUNNING','QUEUED','CANCEL_REQUESTED'].includes(job?.status)||['STARTING','GENERATING'].includes(p.session)){
  const retry=()=>refresh(id).catch(e=>{fail(e);if(plan?.id===id)timer=setTimeout(retry,10000)})
  timer=setTimeout(retry,document.hidden?8000:2200)
@@ -206,7 +314,7 @@ setInterval(()=>{
  if(!left){plan.session='EXPIRED';refresh(plan.id).catch(fail)}
 },1000)
 function showPlan(p){
- plan=p;job=null;previous=p.id;seen=''
+ plan=p;job=null;previous=p.id;seen='';lastConv=null
  history.replaceState(null,'','#build/'+p.id)
  const box=line(p.spec.model+' / '+p.spec.presets.join(' + ')+' / '+(p.spec.host?'Host after passing':'Download only'))
  for(const c of p.spec.cases)node(box,'p',c.question+' -> '+c.expected)
@@ -240,6 +348,7 @@ async function propose(message,options={}){
  if(p.remaining!=null)txt('quota',p.remaining+' requests left today')
  if(p.spec)return showPlan(p)
  previous=p.id
+ lastConv={id:p.id,dialog:[...(p.dialog||[])],ranking:p.ranking,brief:p.brief,show_results:p.show_results}
  if(!p.plan_id){plan=job=null;clearTimeout(timer);version++;history.replaceState(null,'','#build');side()}
  const box=line(p.notice?'':p.reply)
  if(p.notice)node(box,'small',p.notice)
@@ -274,8 +383,8 @@ async function command(text){
 }
 function view(key){
  page=key;art=false;$('art').classList.remove('active')
- $('navModels').classList.toggle('active',key!=='build');$('navBuild').classList.toggle('active',key==='build')
- txt('heading',key==='build'?'Builder chat':key==='models'?'My models':'Chat with your model')
+ $('navModels').classList.toggle('active',key==='models');$('navBuild').classList.toggle('active',key==='build')
+ txt('heading',key==='build'?'Builder chat · Gemini':key==='models'?'My models':'Chat with your model')
  $('bottom').hidden=false;$('composer').hidden=key==='models'
  $('attach').hidden=key!=='build'
  $('agentBar').hidden=key!=='build';$('art').hidden=key!=='chat'
@@ -286,44 +395,66 @@ function view(key){
 }
 async function library(){
  await recent();clear()
- node($('messages'),'h2','Chat with your quantized models')
- const finished=plans.filter(p=>p.job)
+ node($('messages'),'h2','My quantized models')
+ const finished=dedupedPlans(plans).filter(p=>p.job)
  if(!finished.length){const box=line('No approved builds yet. Start a chat to create your first model.');action(box,'Start building',()=>navigate('build'))}
  for(const p of finished){
  const t=tile($('messages'),p.spec.name||p.spec.model)
- const status=p.until&&p.until*1000<Date.now()?'STOPPED':p.session
+ const status=liveStatus(p)
  node(t,'small',p.spec.model+' · '+(p.selected||p.spec.presets.join(' + '))+' · '+status)
  if(status!=='OFF'&&status!=='BLOCKED')action(t,'Open chat',()=>navigate('chat/'+p.id),'primary')
- action(t,'Build & downloads',()=>navigate('build/'+p.id))
+ action(t,status==='OFF'?'Deploy or download':'Metrics & downloads',()=>navigate('build/'+p.id),status==='OFF'?'primary':'outline')
  }
  $('feed').scrollTop=0
 }
 function navigate(hash){if(location.hash==='#'+hash)return router();location.hash=hash}
 async function router(){
+ if(!ready)return
  previous='';generation++;txt('quota',''); clearTimeout(timer);version++;plan=job=null;draft=base();clear();seen='';$('error').hidden=true
  const [key,id]=location.hash.slice(1).split('/')
  view(['models','chat'].includes(key)?key:'build')
  workspace(!small());side()
  if(page==='models'){workspace(false);return library()}
  if(id){
+ const route=location.hash
+ try{
+ if(!/^[a-f0-9]{32}$/.test(id))throw Object.assign(Error('Unknown chat'),{status:404})
  await refresh(id,true)
+ if(!plan||route!==location.hash)return
+ }catch(e){
+ if(e.status!==404||!ready||route!==location.hash)throw e
+ history.replaceState(null,'','#build')
+ await router()
+ return 'missing'
+ }
  if(page==='build'){line(plan.spec.name+' / '+plan.reply);if(plan.status==='PENDING')action(line('This plan is waiting for approval.'),'Review plan',()=>workspace(true))}
- }else{$('welcome').hidden=false;view('build')}
+ recent().catch(fail)
+ }else if(lastConv){
+  $('welcome').hidden=true;view('build');previous=lastConv.id
+  for(const row of lastConv.dialog)line(row.user??row.assistant,!!row.user)
+  const box=line('Builder conversation active.')
+  if(lastConv.ranking?.length)action(box,'Review first match',()=>requestPlan(lastConv,1),'primary')
+  else prepareButton(box,lastConv)
+ }else{$('welcome').hidden=false;view('build');recent().catch(fail)}
 }
-window.onhashchange=()=>router().catch(fail)
+function missingChat(){
+ line('That model chat is no longer available. You can continue in the builder or open My models.')
+}
+window.onhashchange=()=>router().then(result=>{if(result==='missing')missingChat()}).catch(fail)
 $('composer').onsubmit=async e=>{
  e.preventDefault()
+ if(!ready||$('composer').hidden||$('send').disabled)return
  const text=val('prompt').trim();if(!text||busy)return
  busy=true;$('send').disabled=true;$('error').hidden=true;$('prompt').value=''
  try{
  if(page==='chat'){
  await api('deployments/'+plan.id+'/messages',{message:text,poster:art});await refresh(plan.id)
  }else await command(text)
- }catch(e){fail(e);$('prompt').value=text}
- finally{busy=false;$('send').disabled=page==='chat'&&(plan?.session!=='READY'||!plan.left)}
+ }catch(e){fail(e);if(ready)$('prompt').value=text}
+ finally{busy=false;$('send').disabled=!ready||page==='chat'&&(plan?.session!=='READY'||!plan.left)}
 }
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('send').disabled)$('composer').requestSubmit()}}
-bind('fresh',()=>navigate('build'))
+bind('fresh',()=>{lastConv=null;navigate('build')})
 function startWith(text){$('prompt').value=text;$('prompt').focus()}
 bind('sample',()=>startWith('I want a model that '))
 bind('compare',()=>startWith('Compare Q4 and Q8 for a model that '))
@@ -347,14 +478,30 @@ async function usage(){
  return me
 }
 async function init(){
+ navigation(false)
  config=await api('health');txt('mode',config.mode)
- if(config.mode==='AWS'&&!token){$('login').hidden=false;$('credentials').close();line('Sign in to your invited AWS workspace.');action($('messages'),'Sign in',()=>$('login').click());return}
- const me=await usage();await router();await recent()
+ if(config.mode==='AWS'){
+ let cached=''
+ try{cached=sessionStorage.getItem(sessionKey())||''}catch{}
+ if(!cached)return signedOut()
+ session(cached)
+ }
+ await openWorkspace()
+}
+async function openWorkspace(){
+ if(config.mode==='AWS'){
+ $('login').hidden=false;txt('login','Sign out')
+ }
+ const me=await usage()
+ ready=true;navigation(true)
+ const result=await router()
+ await recent()
  const p=me.last_chat
- if(page==='build'&&!plan&&p&&p.dialog.length>=4&&(!me.latest||me.latest.spec.expires-900<p.expires-1800)){
+ if(result!=='missing'&&page==='build'&&!plan&&p&&p.dialog.length>=4&&(!me.latest||me.latest.spec.expires-900<p.expires-1800)){
  const restore=async()=>{
  history.replaceState(null,'','#build');await router()
  previous=p.id
+ lastConv={id:p.id,dialog:[...(p.dialog||[])],ranking:p.ranking,brief:p.brief,show_results:p.show_results}
  for(const row of p.dialog)line(row.user??row.assistant,!!row.user)
  const box=line('Conversation restored. No build started in this chat.')
  if(p.ranking?.length)action(box,'Review first match',()=>requestPlan(p,1),'primary')
@@ -365,11 +512,12 @@ async function init(){
  $('recent').prepend(resume)
  await restore()
  }
+ if(result==='missing')missingChat()
 }
 bind('login',async()=>{
  if(token){
  try{await fetch('https://cognito-idp.'+config.region+'.amazonaws.com/',{method:'POST',headers:{'Content-Type':'application/x-amz-json-1.1','X-Amz-Target':'AWSCognitoIdentityProviderService.GlobalSignOut'},body:JSON.stringify({AccessToken:token})})}
- finally{token='';location.reload()}
+ finally{session('');history.replaceState(null,'','#build');location.reload()}
  return}
  const call=async(name,body)=>{
  const r=await fetch('https://cognito-idp.'+config.region+'.amazonaws.com/',{method:'POST',headers:{'Content-Type':'application/x-amz-json-1.1','X-Amz-Target':'AWSCognitoIdentityProviderService.'+name},body:JSON.stringify({ClientId:config.client,...body})})
@@ -390,9 +538,11 @@ bind('login',async()=>{
  if(d.returnValue!=='continue')throw Error('Sign-in cancelled')
  return value
  }
- const PASSWORD=await credentials(),USERNAME=val('username')
+ const PASSWORD=await credentials(),USERNAME=val('username').trim()
  let r=await call('InitiateAuth',{AuthFlow:'USER_PASSWORD_AUTH',AuthParameters:{USERNAME,PASSWORD}})
  if(r.ChallengeName==='NEW_PASSWORD_REQUIRED')r=await call('RespondToAuthChallenge',{ChallengeName:r.ChallengeName,Session:r.Session,ChallengeResponses:{USERNAME,NEW_PASSWORD:await credentials(true)}})
- token=r.AuthenticationResult.AccessToken;txt('login','Sign out');await init()
+ if(!r.AuthenticationResult?.AccessToken)throw Error('Sign-in requires another verification step. No session was created.')
+ session(r.AuthenticationResult.AccessToken)
+ await openWorkspace()
 })
 init().catch(fail)
